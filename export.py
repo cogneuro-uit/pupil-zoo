@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import h5py
 import numpy as np
@@ -37,7 +38,8 @@ def samples(d):
 
 
 def columns(data):
-    return {key: json.loads(pd.Series(values).to_json(orient="values", double_precision=6))
+    return {key: values.tolist() if key == "time" else
+            json.loads(pd.Series(values).to_json(orient="values", double_precision=6))
             for key, values in data.items()}
 
 
@@ -94,7 +96,9 @@ def write_specimen(frame, subject, key, number, window, corrected):
     pad = 0 if key == "eye_ratio_drift" else 300
     first, last = frame.time_ms.searchsorted([start - pad, end + pad])
     part = frame.iloc[first:last]
-    if not len(part) or start < 0 or end > frame.time_ms.iloc[-1] + (frame.time_ms.iloc[-1] - frame.time_ms.iloc[-2]):
+    # A half-open window may end just beyond the last sample center.
+    stop = frame.time_ms.iloc[-1] + frame.time_ms.diff().iloc[-1]
+    if not len(part) or start < 0 or end > stop:
         raise ValueError(f"Window outside {subject}: {window}")
     path = OUT / f"{code}.csv"
     part.to_csv(path, index=False)
@@ -143,6 +147,12 @@ def main():
                 entry = write_specimen(frame, subject, key, i, window, corrected)
                 catalog["specimens"].append(entry)
     (OUT / "catalog.json").write_text(json.dumps(catalog, indent=2, allow_nan=False))
+    bundle = OUT / "pupil-zoo.zip"
+    with ZipFile(bundle, "w", compression=ZIP_DEFLATED) as archive:
+        archive.write(OUT / "catalog.json", "catalog.json")
+        for entry in [*catalog["recordings"].values(), *catalog["specimens"]]:
+            archive.write(OUT / entry["file"], entry["file"])
+    catalog["bundle"] = dict(file=bundle.name, bytes=bundle.stat().st_size)
     save_script("catalog", "window.catalog", catalog)
 
 
