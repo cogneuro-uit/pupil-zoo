@@ -55,23 +55,45 @@ Include the first and last sample times in milliseconds, rate in Hz, units,
 eye channels and prior processing. Mark a complete session as `session`
 and a partial recording as `excerpt`.
 
-Store a small timeline under the same name with a `.json` extension.
-From the repository root, this Python example generates the timeline
-after `python tools/fetch.py eyelink_02`.
+Name the file `format`. Zoo releases use `zoo-hdf5`, described in
+[How to open a recording](../../docs/recordings.md). Third-party files keep
+their original format. Each format needs a reader in `READERS` in
+[export.py](../../export.py) that returns the columns of the
+[specimen CSV](../specimens/README.md) in recording time. The build rejects
+formats without a reader. The tests use the reader to compare every
+preview and excerpt with the cached original.
+
+Store a small timeline under the same name with a `.json` extension, and
+cut specimen excerpts from the same samples. From the repository root, this
+Python example prepares both after `python tools/fetch.py eyelink_02`.
 
 ```python
 import json
 from pathlib import Path
-from export import overview, read_recording
+from export import excerpt, overview, read_recording
 
-recording = Path("data/recordings/artifact-recordings/eyelink_02.h5")
-preview = overview(read_recording(recording))
+frame = read_recording(Path("data/recordings/artifact-recordings/eyelink_02.h5"),
+                       "zoo-hdf5")
+preview = overview(frame)
 Path("eyelink_02.json").write_text(json.dumps(preview, separators=(",", ":")) + "\n")
+excerpt(frame, 2990, 3800, pad=300).to_csv("samples.csv", index=False)
 ```
 
-Move the result beside the YAML. For a third-party format, read the
-measurements in its own software and prepare an equivalent preview.
-Provide the samples in recording time, using the same columns as the
-[specimen CSV](../specimens/README.md). Use the median per eye with min/max
-ranges in up to 950 bins and the median of paired left/right ratios when
-available. Add at least one specimen per recording.
+Move the timeline beside the YAML and the excerpt into its specimen folder.
+Add at least one specimen per recording.
+
+## Publish a zoo release
+
+Zoo-owned datasets are released as zoo HDF5 files with a generated README.
+It combines the general reading guide with a table of the recordings, the
+specimen windows and the citation from `index.md` and `manifest.yaml`. Set
+the new `version` and DOI there first. Then assemble the release from the
+verified cache.
+
+```sh
+python tools/fetch.py artifact-recordings
+python -m tools.release artifact-recordings release/
+```
+
+Upload the contents of `release/`. After publishing, record the new file
+IDs, sizes and checksums in `manifest.yaml`.
