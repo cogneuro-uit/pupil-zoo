@@ -16,6 +16,8 @@ related: blink                          # suggested lookalike
 ---
 ```
 
+The [artifact schema](../../schemas/animal.json) defines the front matter.
+
 ## Suggested structure
 
 Start with one paragraph that describes what the artifact looks like. It is
@@ -44,3 +46,28 @@ Add references to [references.bib](../references.bib) and cite them as
 equations in TeX between dollar signs, as in `$A \approx A_0 \cos\theta$`.
 Link to other artifacts with `[blink](#animal/blink)`. Raw HTML is shown as
 text.
+
+## Code and resources
+
+Notebooks, scripts, packages and tutorials that show how to detect, correct or
+investigate an artifact are listed in the front matter under `resources`. They
+appear in a "Code & resources" box on the artifact page. The site does not
+render them. A file in the artifact's `resources/` folder links to GitHub,
+which displays notebooks and code. Notebooks also get an nbviewer link.
+
+```yaml
+resources:
+  comb-masking:                         # unique across the zoo
+    title: Masking comb teeth
+    description: Off-screen gaze, then dips below the running maximum.
+    kind: notebook                      # notebook, script, package, tutorial, paper, video, other
+    language: Python
+    author: Your Name
+    file: resources/masking.ipynb       # or url: https://… for material hosted elsewhere
+```
+
+Every file in `resources/` must be declared. Save notebooks with their
+outputs. The build does not run them. Link to a resource from the article
+with `[the masking notebook](resource:comb-masking)`, or from a specimen's
+overlay with `link: resource:comb-masking`. The build fails on an unknown ID.
+

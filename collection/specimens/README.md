@@ -83,7 +83,9 @@ signal, as overlays on the plot. Put each into `overlays/<name>.csv` with
 `time_ms` and the pupil columns at exactly the same timestamps as
 `samples.csv`. Leave rejected samples blank. Declare it in the front matter
 with a short label and description. Link to a notebook, script or package
-documentation that shows how it was made.
+documentation that shows how it was made. Use `resource:<id>` to link to a
+resource declared by an artifact (see the
+[artifact guide](../animals/README.md#code-and-resources)).
 
 ```yaml
 overlays:
