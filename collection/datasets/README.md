@@ -1,12 +1,31 @@
 # Public dataset registry
 
-Use one folder per dataset. See [the first Pupil Zoo release](artifact-recordings/)
+Use one folder per dataset. See [artifact-recordings](artifact-recordings/)
 for a complete example. Only include public sources with permission to share
-the excerpts and previews. Keep large files in a research archive.
+the excerpts and previews. Keep large files in a research archive. Visitors
+download through the website, so the archive only needs to store the files.
 
-## Dataset record
+## Register a Figshare item
 
-In `example-study/index.md`, add front matter and then describe the source.
+Zoo recordings live on Figshare. Upload the zoo HDF5 files together with
+[the fixed README](../../docs/deposit-README.md) and publish the item. Then
+register its latest public version.
+
+```sh
+python -m tools.register artifact-recordings 35397454
+```
+
+This writes `index.md` with title, authors, license and DOI, and
+`manifest.yaml` with file IDs, sizes and SHA-256 checksums. New files are
+downloaded into the cache once. To add recordings later, upload them to the
+same item, publish it again and rerun the command. Keep the description in
+`index.md` up to date by hand. For third-party items add `--third-party`.
+Items with other authors or another license need their own dataset.
+
+## Other archives
+
+For another archive, write both files by hand. In `example-study/index.md`,
+add front matter and then describe the source.
 
 ```yaml
 ---
@@ -20,31 +39,23 @@ license: specify the actual reuse terms
 ---
 ```
 
-Use `ownership: zoo` for recordings curated and deposited by the zoo.
 Keep the original citation and file format for third-party sources.
-
-## Source manifest
-
 Add `manifest.yaml`. Pin the release and record the size and SHA-256 of
-each file. For Figshare use its numeric file IDs. For example, the manifest
-entry for the slow blink recording is as follows.
+each file with a direct public HTTPS download URL. Use simple filenames
+without directory separators.
 
 ```yaml
-provider: figshare
-article: 35397454
-version: 1
+provider: https
+version: "2024-05"
 files:
-  eyelink_02.h5:
-    file_id: 72773314
+  sub01.edf:
+    url: https://example.org/data/sub01.edf
     bytes: 1205221
     sha256: 59d09d92ebd0cd6c75022e8dfee3810ecbbd9ed5b8fbeb93ed06e027e1f50aa9
 ```
 
-For another archive use `provider: https`, omit `article` and replace
-`file_id` with `url` pointing to the direct public HTTPS download. Use
-simple filenames without directory separators. Dataset downloads include
-all listed files, including readmes. A specimen download retrieves only
-the source file referenced by its parent.
+Dataset downloads include all listed files, including readmes. A specimen
+download retrieves only the source file referenced by its parent.
 
 ## Recording and overview
 
@@ -81,19 +92,3 @@ excerpt(frame, 2990, 3800, pad=300).to_csv("samples.csv", index=False)
 
 Move the timeline beside the YAML and the excerpt into its specimen folder.
 Add at least one specimen per recording.
-
-## Publish a zoo release
-
-Zoo-owned datasets are released as zoo HDF5 files with a generated README.
-It combines the general reading guide with a table of the recordings, the
-specimen windows and the citation from `index.md` and `manifest.yaml`. Set
-the new `version` and DOI there first. Then assemble the release from the
-verified cache.
-
-```sh
-python tools/fetch.py artifact-recordings
-python -m tools.release artifact-recordings release/
-```
-
-Upload the contents of `release/`. After publishing, record the new file
-IDs, sizes and checksums in `manifest.yaml`.

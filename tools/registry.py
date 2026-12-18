@@ -27,6 +27,13 @@ def record(path):
     return fields, body.strip()
 
 
+def write_record(path, fields, body=""):
+    """Write front matter and body in the form record() reads."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    header = yaml.safe_dump(fields, sort_keys=False, allow_unicode=True, width=90)
+    path.write_text(f"---\n{header}---\n" + (f"\n{body}\n" if body else ""))
+
+
 def entries(base, pattern):
     for path in sorted(base.glob(pattern)):
         fields, body = record(path)
