@@ -206,7 +206,7 @@ function route() {
   const [page, rawId, windowId] = location.hash.slice(1).split("/");
   const id = page === "specimen" ? byId(rawId)?.id : rawId;
   const selected = windowId && byId(windowId)?.id;
-  const active = {reading:"recordings", recording:"recordings", specimen:"guide", animal:"guide"}[page] || page || "guide";
+  const active = {mysteries:"unclassified", reading:"recordings", recording:"recordings", specimen:"guide", animal:"guide"}[page] || page || "guide";
   document.querySelectorAll("nav a").forEach(a => {
     if (a.hash === "#" + active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -221,7 +221,7 @@ function route() {
   else if (page === "reading") readingPage();
   else if (page === "report") report(id);
   else if (page === "animal" && Object.hasOwn(animals,id)) animalPage(id);
-  else if (page === "mysteries") mysteries();
+  else if (page === "unclassified" || page === "mysteries") unclassified();
   else if (page === "about") main.innerHTML = `${back}<h1>About the zoo</h1>
     ${section(`<h2>A field guide for curious eyes</h2>
     <p>Start with a shape. Open a specimen, compare its lookalikes and follow it back to the recording. Each signature describes a visible pattern. Keeper’s notes offer interpretations you can investigate.</p>

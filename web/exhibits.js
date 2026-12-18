@@ -10,7 +10,7 @@ const {animals, methods, recordings, specimens, datasets} = guideData;
 const byId = id => specimens.find(s => s.id === id || s.aliases?.includes(id));
 const windowsFor = id => specimens.filter(s => s.recording === id).sort((a,b) => a.start - b.start);
 const exampleOf = (s, id) => s.animals.some(a => a.id === id && a.role === "example");
-const animalFor = s => animals[s.signature] || {title:"Unidentified", subtitle:"Mystery specimen"};
+const animalFor = s => animals[s.signature] || {title:"Unidentified", subtitle:"Unclassified specimen"};
 const titleOf = s => s.control ? animalFor(s).title + " · comparison" : animalFor(s).title;
 const trackerOf = s => recordings[s.recording]?.tracker || s.tracker;
 const preferredEye = (entry, s) => s.eyes?.length === 1 ? s.eyes[0] : entry.eye || s.eye || "both";
@@ -88,7 +88,7 @@ function details(id, selected) {
     s.animals.some(a => exampleOf(x,a.id)));
   const gallery = !overview && s.views.length;
   document.title = name + " · Pupil Zoo";
-  main.innerHTML = `<div class="crumbs">${back} / ${labels.join(" / ") || '<a href="#mysteries">Mysteries</a>'}
+  main.innerHTML = `<div class="crumbs">${back} / ${labels.join(" / ") || '<a href="#unclassified">Unclassified</a>'}
     ${!overview && r ? `/ <a href="#recording/${r.id}/${s.id}">${r.id}</a>` : ""}</div>
     <div class="row"><h1>${name}</h1><button id="copy" class="tag" title="Copy link">${overview ? "Recording" : "Specimen"} · ${id} ⧉</button></div>
     <p class="meta">${meta.join(" · ")}</p>
@@ -201,12 +201,16 @@ function collection() {
   });
 }
 
-function mysteries() {
+function unclassified() {
+  document.title = "Unclassified · Pupil Zoo";
   const unidentified = specimens.filter(s => !s.signature);
-  main.innerHTML = `${back}<h1>Unsolved mysteries</h1>
-    ${unidentified.length ? section("<h2>Unidentified sightings</h2>" + specimenList(unidentified)) : ""}
-    ${Object.values(animals).filter(a => a.mystery).map(a => section(`
-      <h2>${a.mystery}</h2><p>${a.cause}</p>
-      ${Object.values(recordings).filter(r => windowsFor(r.id).some(s => exampleOf(s,a.id))).map(recordingLink).join("")}
-      <p>${issue(a.id)}</p>`)).join("")}`;
+  const questions = Object.entries(animals).filter(([, a]) => a.open_question);
+  main.innerHTML = `${back}<h1>Unclassified</h1>
+    <p>Specimens without an identified artifact, and open questions about known ones.</p>
+    ${unidentified.length ? section("<h2>Unidentified specimens</h2>" + specimenList(unidentified)) : ""}
+    ${questions.map(([key, a]) => section(`
+      <p class="label">${a.title}</p><h2>${a.open_question}</h2>
+      <a href="#animal/${key}">Read the discussion →</a>
+      ${Object.values(recordings).filter(r => windowsFor(r.id).some(s => exampleOf(s,key))).map(recordingLink).join("")}
+      <p>${issue(key)}</p>`)).join("")}`;
 }

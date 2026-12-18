@@ -15,7 +15,7 @@ method: Inspect both eyes separately before merging them. A locally adjusted off
   checks.
 note: Which eye measures larger can change over time. Compare the beginning and end of the recording
   and look at the entire time course.
-mystery: Why does the larger pupil switch sides?
+open_question: Why does the larger pupil switch sides?
 prefix: ERD
 ---
 
