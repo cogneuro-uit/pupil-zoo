@@ -1,6 +1,7 @@
 """Compile the local Pupil Zoo collection, including an offline file:// edition."""
 
 import argparse
+import html
 import json
 from pathlib import Path
 import re
@@ -21,6 +22,9 @@ from tools.registry import ROOT, datasets, entries, metadata
 
 EYES = ("left", "right")
 SPECIMEN = Draft202012Validator(json.loads((ROOT / "schemas/specimen.json").read_text()))
+ANIMAL = Draft202012Validator(json.loads((ROOT / "schemas/animal.json").read_text()))
+# Resource files are shown by GitHub, from the published branch.
+REPOSITORY = "https://github.com/cogneuro-uit/pupil-zoo"
 
 
 def save_script(path, target, value):
@@ -201,32 +205,73 @@ def export_samples(folder, item, catalog, out):
                 missing=any(frame[f"valid_{e}"].eq(0).any() for e in eyes))
 
 
-def render(markdown, bibliography, references=True):
-    """Contributed markdown as HTML with citations and MathML. Raw HTML stays text."""
+def animal_entries(collection):
+    for path, animal, body in entries(collection, "animals/*/index.md"):
+        ANIMAL.validate(animal)
+        yield path, animal, body
+
+
+def resources(collection):
+    """Declared resources by ID, with the links the site shows."""
+    result = {}
+    for path, animal, _ in animal_entries(collection):
+        folder = path.parent
+        declared = animal.get("resources", {})
+        files = {f.relative_to(folder).as_posix() for f in (folder / "resources").rglob("*") if f.is_file()}
+        if extra := files - {r.get("file") for r in declared.values()}:
+            raise ValueError(f"Declare each file in {folder / 'resources'}: {sorted(extra)}")
+        for key, resource in declared.items():
+            if key in result:
+                raise ValueError(f"Duplicate resource {key} in {path}")
+            resource = dict(resource, animal=animal["id"])
+            if "file" in resource:
+                if not (folder / resource["file"]).is_file():
+                    raise ValueError(f"Missing resource file {folder / resource['file']}")
+                source = "main/" + (folder / resource["file"]).relative_to(collection.parent).as_posix()
+                resource.update(url=f"{REPOSITORY}/blob/{source}", raw=f"{REPOSITORY}/raw/{source}")
+                if source.endswith(".ipynb"):
+                    resource["viewer"] = f"https://nbviewer.org/github/{REPOSITORY.split('github.com/')[1]}/blob/{source}"
+            result[key] = resource
+    return result
+
+
+def resolve(target, links):
+    """The URL of a `resource:<id>` link."""
+    key = target.removeprefix("resource:")
+    if key not in links:
+        raise ValueError(f"Unknown resource: {key}")
+    return links[key]["url"]
+
+
+def render(markdown, bibliography, references=True, links=None):
+    """Contributed markdown as HTML with citations, MathML and resource links. Raw HTML stays text."""
     command = ["quarto", "pandoc", "-f", "markdown-raw_html", "-t", "html", "--section-divs",
                "--mathml", "--citeproc", "--bibliography", str(bibliography),
                "--fail-if-warnings", "-M", "reference-section-title=References"]
     if not references:
         command += ["-M", "suppress-bibliography=true"]
-    html = subprocess.run(command, input=markdown, capture_output=True, text=True, check=True).stdout
-    if re.search(r"""(href|src)=["']?\s*javascript:""", html, re.I):
+    page = subprocess.run(command, input=markdown, capture_output=True, text=True, check=True).stdout
+    if re.search(r"""(href|src)=["']?\s*javascript:""", page, re.I):
         raise ValueError("Links must not run scripts")
+    page = re.sub(r'href="(resource:[^"]*)"',
+                  lambda m: f'href="{html.escape(resolve(m[1], links or {}))}"', page)
     # The page title is the only top-level heading.
-    return html.replace('<h1 class="unnumbered">References</h1>', "<h2>References</h2>")
+    return page.replace('<h1 class="unnumbered">References</h1>', "<h2>References</h2>")
 
 
 def articles(collection):
     """Animal articles and specimen notes rendered for the browser."""
     bibliography = collection / "references.bib"
+    links = resources(collection)
     result = {"animals": {}, "specimens": {}}
-    for _, animal, body in entries(collection, "animals/*/index.md"):
+    for _, animal, body in animal_entries(collection):
         lead = body.split("\n## ", 1)[0]
-        intro, start, sections = render(body, bibliography).partition("<section")
-        result["animals"][animal["id"]] = dict(lead=render(lead, bibliography, False),
+        intro, start, sections = render(body, bibliography, links=links).partition("<section")
+        result["animals"][animal["id"]] = dict(lead=render(lead, bibliography, False, links),
                                                intro=intro, body=start + sections)
     for _, specimen, body in entries(collection, "specimens/*/index.md"):
         if body:
-            result["specimens"][specimen["id"]] = render(body, bibliography)
+            result["specimens"][specimen["id"]] = render(body, bibliography, links=links)
     return result
 
 
@@ -237,17 +282,21 @@ def compile_collection(root, out):
         raise ValueError(f"Use an empty output directory: {out}")
     if collection.is_symlink() or any(p.is_symlink() for p in collection.rglob("*")):
         raise ValueError(f"Use regular files in {collection}")
-    animals = {a["id"]: dict(a, description=body)
-               for _, a, body in entries(collection, "animals/*/index.md")}
+    links = resources(collection)
+    animals = {a["id"]: dict(a, description=body, resources={k: r for k, r in links.items() if r["animal"] == a["id"]})
+               for _, a, body in animal_entries(collection)}
     prefixes = {a["prefix"] for a in animals.values()}
     if len(prefixes) != len(animals) or "U" in prefixes:
         raise ValueError("Each animal needs a unique prefix other than U")
-    catalog = dict(schema_version=3, animals=animals,
+    catalog = dict(schema_version=3, repository=REPOSITORY, animals=animals,
                    datasets={}, recordings={}, specimens=[])
     load_recordings(collection, out, catalog)
     seen = set()
     for path, item, body in entries(collection, "specimens/*/index.md"):
         SPECIMEN.validate(item)
+        for overlay in item.get("overlays", {}).values():
+            if overlay.get("link", "").startswith("resource:"):
+                overlay["link"] = resolve(overlay["link"], links)
         names = {item["id"], *item.get("aliases", [])}
         if seen.intersection(names) or item["id"].split("-")[0] not in prefixes | {"U"}:
             raise ValueError(f"Duplicate ID or unknown prefix at {path}")

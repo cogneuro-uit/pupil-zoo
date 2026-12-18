@@ -21,6 +21,13 @@ class TestArticles(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scripts"):
             render("[x](javascript:alert(1))", BIB)
 
+    def test_resource_links(self):
+        links = {"comb-masking": {"url": "https://github.com/x/y/blob/main/n.ipynb"}}
+        html = render("See [the notebook](resource:comb-masking).", BIB, links=links)
+        self.assertIn('href="https://github.com/x/y/blob/main/n.ipynb"', html)
+        with self.assertRaisesRegex(ValueError, "Unknown resource"):
+            render("See [it](resource:nothing).", BIB, links=links)
+
     def test_unknown_citation_fails(self):
         with self.assertRaises(Exception):
             render("[@nobody1999]", BIB)

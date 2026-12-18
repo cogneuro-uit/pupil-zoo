@@ -11,6 +11,7 @@ from PIL import Image
 import yaml
 
 from export import ROOT, compile_collection
+from tools.registry import record, write_record
 
 
 class TestSources(unittest.TestCase):
@@ -137,3 +138,71 @@ channels:
         self.assertFalse(list(self.out.glob("*.h5")))
         for dataset in catalog["datasets"].values():
             self.assertEqual(dataset["access"], "public")
+
+
+class TestResources(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.out = self.root / "output"
+        self.collection = self.root / "collection"
+        shutil.copytree(ROOT / "collection/animals", self.collection / "animals")
+        self.notebook = self.declare("comb", "comb-masking", file="resources/masking.ipynb")
+
+    def declare(self, animal, key, **target):
+        index = self.collection / "animals" / animal / "index.md"
+        fields, body = record(index)
+        fields.setdefault("resources", {})[key] = dict(
+            title="Masking", description="Masks the teeth.", kind="notebook", language="Python", **target)
+        write_record(index, fields, body.strip())
+        if "file" in target:
+            path = index.parent / target["file"]
+            path.parent.mkdir(exist_ok=True)
+            path.write_text("{}")
+            return path
+
+    def test_links(self):
+        resource = compile_collection(self.root, self.out)["animals"]["comb"]["resources"]["comb-masking"]
+        source = "blob/main/collection/animals/comb/resources/masking.ipynb"
+        self.assertEqual(resource["url"], "https://github.com/cogneuro-uit/pupil-zoo/" + source)
+        self.assertEqual(resource["viewer"], "https://nbviewer.org/github/cogneuro-uit/pupil-zoo/" + source)
+        self.assertTrue(resource["raw"].endswith("raw/main/collection/animals/comb/resources/masking.ipynb"))
+
+    def test_external_url(self):
+        self.declare("blink", "blink-paper", url="https://example.org/paper")
+        resource = compile_collection(self.root, self.out)["animals"]["blink"]["resources"]["blink-paper"]
+        self.assertEqual(resource["url"], "https://example.org/paper")
+        self.assertNotIn("raw", resource)
+
+    def test_file_must_be_declared(self):
+        (self.notebook.parent / "extra.m").write_text("disp(1)")
+        with self.assertRaisesRegex(ValueError, "Declare each file"):
+            compile_collection(self.root, self.out)
+
+    def test_file_must_exist(self):
+        self.notebook.unlink()
+        with self.assertRaisesRegex(ValueError, "Missing resource file"):
+            compile_collection(self.root, self.out)
+
+    def test_ids_are_unique(self):
+        self.declare("blink", "comb-masking", url="https://example.org/paper")
+        with self.assertRaisesRegex(ValueError, "Duplicate resource"):
+            compile_collection(self.root, self.out)
+
+    def test_overlay_link(self):
+        folder = self.collection / "specimens" / "C-111"
+        write_record(folder / "index.md", {"id": "C-111", "animals": [{"id": "comb", "role": "example"}],
+                                           "measure": "Area", "license": "Test only",
+                                           "overlays": {"masked": {"label": "Masked", "description": "Masked",
+                                                                   "link": "resource:comb-masking"}}})
+        (folder / "samples.csv").write_text("time_ms,pupil_left,valid_left\n0,3.2,1\n1,3.1,1\n")
+        (folder / "overlays").mkdir()
+        (folder / "overlays/masked.csv").write_text("time_ms,pupil_left\n0,3.2\n1,3.1\n")
+        item = compile_collection(self.root, self.out)["specimens"][0]
+        self.assertIn("/blob/main/", item["overlays"]["masked"]["link"])
+        index = folder / "index.md"
+        index.write_text(index.read_text().replace("resource:comb-masking", "resource:nothing"))
+        shutil.rmtree(self.out)
+        with self.assertRaisesRegex(ValueError, "Unknown resource"):
+            compile_collection(self.root, self.out)
