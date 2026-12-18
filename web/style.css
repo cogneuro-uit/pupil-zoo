@@ -187,9 +187,12 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .article #keepers-notes h2 {font-size:20px;margin-top:14px}
 .article .references {font-size:15px}
 .article .csl-entry {margin-bottom:10px;padding-left:1.5em;text-indent:-1.5em}
-@media(min-width:900px){
-  .article-layout {grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
-  .sidebar {position:sticky;top:20px}
-}
+.downloads + h2 {margin-top:36px}
+.cards.gallery {grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:28px}
+.gallery .card {padding:12px;border-radius:14px}
+.gallery .card .row {margin:10px 0 2px;font-size:16px}
+.gallery .card img {height:66px}
+.gallery .card small {color:#5d604f;font-size:14px}
+.gallery [aria-current] {background:#fff9e7;border-color:var(--orange)}
 #channels {margin-top:12px}
 #channels strong {margin-right:4px}

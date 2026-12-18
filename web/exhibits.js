@@ -30,22 +30,40 @@ function figureGallery(s) {
     </figure>`).join("")}</section>`;
 }
 
-function previewCard(key, entry, items, scale, query) {
+// Thumbnails are drawn by thumbnails() once the cards are on the page.
+function preview(s, trace, eye) {
+  return s.kind === "image" ? `<img src="data/${s.views[0].file}" alt="${s.views[0].alt}">`
+    : `<svg viewBox="0 0 320 106" preserveAspectRatio="none" data-trace="${trace}"
+        data-eye="${eye}" aria-hidden="true"></svg>`;
+}
+const thumbnails = root => root.querySelectorAll("svg[data-trace]")
+  .forEach(el => thumbnail(el).catch(reportError));
+const featured = items => {
   const traces = items.filter(s => s.kind === "trace");
   const pool = traces.length ? traces : items;
-  const s = pool.find(x => x.featured) || pool[0];
+  return pool.find(x => x.featured) || pool[0];
+};
+
+function specimenCard(s, selected) {
+  const extras = [trackerOf(s), Object.keys(s.overlays).length && "overlays",
+    Object.keys(s.channels).length && "signals", s.kind === "trace" && s.views.length && "figure"];
+  return `<a class="card specimen" href="#specimen/${s.id}" ${s.id === selected ? 'aria-current="page"' : ""}>
+    ${preview(s, s.id, preferredEye(animalFor(s), s))}
+    <div class="row"><strong>${s.id}</strong><small>${s.kind === "image" ? "Figure" : duration(s.end - s.start)}</small></div>
+    <small>${extras.filter(Boolean).join(" · ")}</small></a>`;
+}
+const gallery = (items, selected) =>
+  `<div class="cards gallery">${items.map(s => specimenCard(s, selected)).join("")}</div>`;
+
+function previewCard(key, entry, items, scale, query) {
+  const s = featured(items);
   const r = recordings[s.recording];
   const overview = r && (entry.eye === "ratio" || scale === "Whole sessions") &&
     scale !== "Seconds" && !items.some(x => [x.id,...(x.aliases || [])].some(alias => alias.toLowerCase() === query));
-  const id = overview ? r.id : s.id;
-  const image = s.kind === "image";
-  const preview = image ? `<img src="data/${s.views[0].file}" alt="${s.views[0].alt}">`
-    : `<svg viewBox="0 0 320 106" preserveAspectRatio="none" data-trace="${id}"
-        data-eye="${preferredEye(entry,s)}" aria-hidden="true"></svg>`;
-  const length = image ? "Figure" : duration(overview ? r.end - r.start : s.end - s.start + 2*s.pad);
+  const length = s.kind === "image" ? "Figure" : duration(overview ? r.end - r.start : s.end - s.start + 2*s.pad);
   const count = items.filter(x => x.views.length).length;
-  return `<a class="card" href="#${overview ? "recording" : "specimen"}/${id}">
-    ${preview}
+  return `<a class="card" href="#animal/${key}">
+    ${preview(s, overview ? r.id : s.id, preferredEye(entry,s))}
     <div class="row"><h3>${entry.title}</h3><small>${length}</small></div>
     <div class="row"><span>${entry.subtitle}</span><b>→</b></div>
     ${count ? '<small class="photo">Includes contributor figures</small>' : ""}</a>`;
@@ -58,16 +76,19 @@ function animalPage(key) {
   const entry = animals[key];
   const examples = specimens.filter(s => exampleOf(s,key));
   const comparisons = specimens.filter(s => s.animals.some(a => a.id === key && a.role === "comparison"));
+  const s = examples.length && featured(examples);
   document.title = entry.title + " · Pupil Zoo";
-  main.innerHTML = `${back}<div class="columns article-layout">
-    <article class="article"><h1>${entry.title}</h1><p class="label">${entry.subtitle}</p>${article(key).body}</article>
-    <div class="sidebar">
-      <h2>Specimens</h2>
-      ${examples.length ? specimenList(examples) : "<p>No specimens yet.</p>"}
-      ${comparisons.length ? "<h3>Comparisons</h3>" + specimenList(comparisons) : ""}
-      ${animals[entry.related] ? `<h3>Look again</h3><a href="#animal/${entry.related}">${animals[entry.related].title} →</a>` : ""}
-      <p>${issue(key)}</p>
-    </div></div>`;
+  main.innerHTML = `${back}<h1>${entry.title}</h1><p class="label">${entry.subtitle}</p>
+    <div class="article">${article(key).intro}</div>
+    ${s ? `<div class="row"><h2>Example · ${s.id}</h2><a href="#specimen/${s.id}">Open specimen →</a></div>
+      ${s.kind === "trace" ? plotPanel(s, s) : figureGallery(s)}` : ""}
+    <h2>Specimens</h2>${examples.length ? gallery(examples, s?.id) : "<p>No specimens yet.</p>"}
+    ${comparisons.length ? "<h3>Comparisons</h3>" + gallery(comparisons) : ""}
+    <article class="article">${article(key).body}
+      ${animals[entry.related] ? `<p><strong>Look again:</strong> <a href="#animal/${entry.related}">${animals[entry.related].title} →</a></p>` : ""}
+      <p>${issue(key)}</p></article>`;
+  if (s?.kind === "trace") connectPlot(s, s);
+  thumbnails(main);
 }
 
 function articleTeaser(key) {
@@ -91,17 +112,17 @@ function details(id, selected) {
   const labels = s.animals.map(a => `<a href="#animal/${a.id}">${animals[a.id].title}${a.role === "example" ? "" : " · " + a.role}</a>`);
   const other = specimens.filter(x => x.id !== s.id && (!r || x.recording !== r.id) &&
     s.animals.some(a => exampleOf(x,a.id)));
-  const gallery = !overview && s.views.length;
+  const figures = !overview && s.views.length;
   document.title = name + " · Pupil Zoo";
   main.innerHTML = `<div class="crumbs">${back} / ${labels.join(" / ") || '<a href="#unclassified">Unclassified</a>'}
     ${!overview && r ? `/ <a href="#recording/${r.id}/${s.id}">${r.id}</a>` : ""}</div>
     <div class="row"><h1>${name}</h1><button id="copy" class="tag" title="Copy link">${overview ? "Recording" : "Specimen"} · ${id} ⧉</button></div>
     <p class="meta">${meta.join(" · ")}</p>
     ${overview ? `<p>${r.description}</p>` : window.articles.specimens[s.id] || article(s.signature).lead}
-    ${gallery && hasTrace ? '<button id="compare" aria-pressed="false">Compare with contributor figure</button>' : ""}
+    ${figures && hasTrace ? '<button id="compare" aria-pressed="false">Compare with contributor figure</button>' : ""}
     <div id="views">
       ${hasTrace ? plotPanel(item,s,overview) : ""}
-      ${gallery ? figureGallery(s) : ""}
+      ${figures ? figureGallery(s) : ""}
     </div>
     <div class="actions downloads">
       ${overview ? `<a class="ticket" href="#specimen/${s.id}">Open ${s.id} <span>→</span></a>` :
@@ -109,15 +130,15 @@ function details(id, selected) {
         (hasTrace ? download(s, "Snippet CSV") : "")}
       ${r ? recordingDownload(r) + readingLink(r) + ' <a href="#recordings">Source dataset →</a>' : ""}
     </div>
+    ${r ? `<h2>Windows in ${r.id}</h2>${gallery(windowsFor(r.id), s.id)}` : ""}
+    ${other.length ? '<h2>More of this artifact</h2>' + gallery(other) : ""}
     <div class="columns">
-      <div>
-        ${r ? `<h2>Windows in ${r.id}</h2>${specimenList(windowsFor(r.id), s.id)}` : ""}
-        ${other.length ? '<h3>More from this exhibit</h3>' + specimenList(other) : ""}
-        ${animals[entry.related] ? `<h3>Look again</h3><a href="#animal/${entry.related}">${animals[entry.related].title} →</a>` : ""}
-      </div>
-      <div>${articleTeaser(s.signature)}<p>${issue(id)}</p></div>
+      <div>${animals[entry.related] ? `<h3>Look again</h3><a href="#animal/${entry.related}">${animals[entry.related].title} →</a>` : ""}
+        <p>${issue(id)}</p></div>
+      <div>${articleTeaser(s.signature)}</div>
     </div>`;
   if (hasTrace) connectPlot(item,s);
+  thumbnails(main);
   const compare = main.querySelector("#compare");
   if (compare && matchMedia("(max-width:899px)").matches) compare.textContent = "View contributor figure ↓";
   if (compare) compare.onclick = () => {

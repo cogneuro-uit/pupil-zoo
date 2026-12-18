@@ -60,7 +60,7 @@ function guide() {
         <h2>Explore the collection →</h2>
         <p>${specimens.length} specimens · ${Object.keys(recordings).length} recordings</p>
       </a>`);
-    cards.querySelectorAll("svg").forEach(el => thumbnail(el).catch(reportError));
+    thumbnails(cards);
   }
   const scaleButtons = main.querySelectorAll("#scales button");
   scaleButtons.forEach(el => el.onclick = () => {
