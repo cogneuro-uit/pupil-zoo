@@ -51,24 +51,29 @@ function previewCard(key, entry, items, scale, query) {
     ${count ? '<small class="photo">Includes contributor figures</small>' : ""}</a>`;
 }
 
-function fieldNotes(entry) {
-  return `${entry.note ? `<aside><strong>Keeper’s notes</strong><p>${entry.note}</p></aside>` : ""}
-    ${entry.cause ? `<h3>What might explain it?</h3><p>${entry.cause}</p>` : ""}
-    ${entry.method ? `<h3>What can you try?</h3><p>${entry.method}</p>` : ""}`;
-}
+// Articles are rendered from markdown at build time, with raw HTML disabled.
+const article = key => window.articles.animals[key] || {lead: "", body: ""};
 
 function animalPage(key) {
   const entry = animals[key];
   const examples = specimens.filter(s => exampleOf(s,key));
   const comparisons = specimens.filter(s => s.animals.some(a => a.id === key && a.role === "comparison"));
   document.title = entry.title + " · Pupil Zoo";
-  main.innerHTML = `${back}<h1>${entry.title}</h1><p>${entry.description}</p>
-    <div class="columns"><div>
+  main.innerHTML = `${back}<div class="columns article-layout">
+    <article class="article"><h1>${entry.title}</h1><p class="label">${entry.subtitle}</p>${article(key).body}</article>
+    <div class="sidebar">
       <h2>Specimens</h2>
-      ${examples.length ? specimenList(examples) : "<p>No specimens in this edition yet.</p>"}
+      ${examples.length ? specimenList(examples) : "<p>No specimens yet.</p>"}
       ${comparisons.length ? "<h3>Comparisons</h3>" + specimenList(comparisons) : ""}
+      ${animals[entry.related] ? `<h3>Look again</h3><a href="#animal/${entry.related}">${animals[entry.related].title} →</a>` : ""}
       <p>${issue(key)}</p>
-    </div><div>${fieldNotes(entry)}</div></div>`;
+    </div></div>`;
+}
+
+function articleTeaser(key) {
+  if (!animals[key]) return "";
+  return `<a class="archives" href="#animal/${key}"><p class="label">Artifact</p>
+    <h3>${animals[key].title} →</h3><p>Signature, possible origins, lookalikes and approaches</p></a>`;
 }
 
 function details(id, selected) {
@@ -92,7 +97,7 @@ function details(id, selected) {
     ${!overview && r ? `/ <a href="#recording/${r.id}/${s.id}">${r.id}</a>` : ""}</div>
     <div class="row"><h1>${name}</h1><button id="copy" class="tag" title="Copy link">${overview ? "Recording" : "Specimen"} · ${id} ⧉</button></div>
     <p class="meta">${meta.join(" · ")}</p>
-    <p>${overview ? r.description : s.description || entry.description || ""}</p>
+    ${overview ? `<p>${r.description}</p>` : window.articles.specimens[s.id] || article(s.signature).lead}
     ${gallery && hasTrace ? '<button id="compare" aria-pressed="false">Compare with contributor figure</button>' : ""}
     <div id="views">
       ${hasTrace ? plotPanel(item,s,overview) : ""}
@@ -110,7 +115,7 @@ function details(id, selected) {
         ${other.length ? '<h3>More from this exhibit</h3>' + specimenList(other) : ""}
         ${animals[entry.related] ? `<h3>Look again</h3><a href="#animal/${entry.related}">${animals[entry.related].title} →</a>` : ""}
       </div>
-      <div>${fieldNotes(entry)}<p>${issue(id)}</p></div>
+      <div>${articleTeaser(s.signature)}<p>${issue(id)}</p></div>
     </div>`;
   if (hasTrace) connectPlot(item,s);
   const compare = main.querySelector("#compare");

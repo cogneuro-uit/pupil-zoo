@@ -184,6 +184,34 @@ def export_samples(folder, item, catalog, out):
                 missing=any(frame[f"valid_{e}"].eq(0).any() for e in eyes))
 
 
+def render(markdown, bibliography, references=True):
+    """Contributed markdown as HTML with citations and MathML. Raw HTML stays text."""
+    command = ["quarto", "pandoc", "-f", "markdown-raw_html", "-t", "html", "--section-divs",
+               "--mathml", "--citeproc", "--bibliography", str(bibliography),
+               "--fail-if-warnings", "-M", "reference-section-title=References"]
+    if not references:
+        command += ["-M", "suppress-bibliography=true"]
+    html = subprocess.run(command, input=markdown, capture_output=True, text=True, check=True).stdout
+    if re.search(r"""(href|src)=["']?\s*javascript:""", html, re.I):
+        raise ValueError("Links must not run scripts")
+    # The page title is the only top-level heading.
+    return html.replace('<h1 class="unnumbered">References</h1>', "<h2>References</h2>")
+
+
+def articles(collection):
+    """Animal articles and specimen notes rendered for the browser."""
+    bibliography = collection / "references.bib"
+    result = {"animals": {}, "specimens": {}}
+    for _, animal, body in entries(collection, "animals/*/index.md"):
+        lead = body.split("\n## ", 1)[0]
+        result["animals"][animal["id"]] = dict(lead=render(lead, bibliography, False),
+                                               body=render(body, bibliography))
+    for _, specimen, body in entries(collection, "specimens/*/index.md"):
+        if body:
+            result["specimens"][specimen["id"]] = render(body, bibliography)
+    return result
+
+
 def compile_collection(root, out):
     collection = root / "collection"
     out.mkdir(parents=True, exist_ok=True)
@@ -261,6 +289,7 @@ def build():
             ["quarto", "pandoc", "docs/recordings.md", "-t", "html", "--no-highlight"],
             cwd=ROOT, text=True)
         save_script(site / "reading.js", "window.readingGuide", guide)
+        save_script(site / "articles.js", "window.articles", articles(ROOT / "collection"))
         old = Path(tmp) / "old"
         if target.exists():
             if not (target / "data/catalog.js").is_file():

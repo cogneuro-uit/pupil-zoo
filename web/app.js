@@ -49,7 +49,7 @@ function guide() {
       if (items.length) return previewCard(key,entry,items,scale,query);
       if (!specimens.some(s => exampleOf(s,key)) && scale === "All" &&
           !eye.value && !tracker.value && tags.join(" ").toLowerCase().includes(query)) {
-        return `<a class="card" href="#animal/${key}"><h3>${entry.title}</h3>${entry.description} →</a>`;
+        return `<a class="card" href="#animal/${key}"><h3>${entry.title}</h3>${entry.subtitle} →</a>`;
       }
       return "";
     }).join("") || section("No matches. Try another name, timescale or tracker.");
@@ -224,9 +224,9 @@ function route() {
   else if (page === "unclassified" || page === "mysteries") unclassified();
   else if (page === "about") main.innerHTML = `${back}<h1>About the zoo</h1>
     ${section(`<h2>A field guide for curious eyes</h2>
-    <p>Start with a shape. Open a specimen, compare its lookalikes and follow it back to the recording. Each signature describes a visible pattern. Keeper’s notes offer interpretations you can investigate.</p>
+    <p>Start with a shape. Open a specimen, compare its lookalikes and follow it back to the recording. Each artifact page describes the signature and discusses possible origins, lookalikes and approaches, with references.</p>
     <p>Check the vertical axis for units. CSV and HDF5 files share recording-relative timestamps in milliseconds. Validity 1 means observed and unmasked. Displayed traces omit invalid samples. The manifest records viewing context for each window. Viewing windows are not event annotations.</p>
-    <p><a href="#reading">Read a recording in Python, MATLAB or R</a>. Each zoo HDF5 file has a <code>/samples</code> group with time_ms, pupil_left, pupil_right, valid_left and valid_right. The <a href="data/catalog.json">catalog</a> includes checksums, source identifiers and preprocessing notes. Method overlays are separate estimates.</p>
+    <p><a href="#reading">Read a recording in Python, MATLAB or R</a>. Each zoo HDF5 file has a <code>/samples</code> group with time_ms, pupil_left, pupil_right, valid_left and valid_right. The <a href="data/catalog.json">catalog</a> includes checksums, source identifiers and preprocessing notes. Overlays are processed traces contributed with their own description.</p>
     <p>The zoo plot comes first wherever samples are available. Contributor figures preserve the view from other software. Some specimens have a figure only.</p>
     ${Object.values(animals).map(a => `<p><a href="#animal/${a.id}">${a.title}</a> · ${a.subtitle}</p>`).join("")}
     ${issue("")}`)}`;
