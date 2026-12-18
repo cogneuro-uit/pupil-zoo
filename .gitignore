@@ -1,0 +1,12 @@
+/dev/
+/_site/
+/.quarto/
+/__pycache__/
+/.venv/
+/web/index.html
+/web/index_files/
+AGENTS.md
+CLAUDE.md
+.claude/
+.agents/
+.codex/
