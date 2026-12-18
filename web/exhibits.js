@@ -102,7 +102,7 @@ function details(id, selected) {
       ${overview ? `<a class="ticket" href="#specimen/${s.id}">Open ${s.id} <span>→</span></a>` :
         (r ? `<a class="ticket" href="#recording/${r.id}/${s.id}">View in recording <span>→</span></a>` : "") +
         (hasTrace ? download(s, "Snippet CSV") : "")}
-      ${r ? recordingDownload(r) + '<a href="#reading">How to read the data</a> <a href="#recordings">Source dataset →</a>'  : ""}
+      ${r ? recordingDownload(r) + readingLink(r) + ' <a href="#recordings">Source dataset →</a>' : ""}
     </div>
     <div class="columns">
       <div>
@@ -137,6 +137,13 @@ function details(id, selected) {
 function recordingDownload(r) {
   const type = r.file.split(".").pop().toLowerCase();
   return `<a class="button" href="${r.url}">Recording ${type === "h5" ? "HDF5" : type.toUpperCase()} ↓ <small>${size(r.bytes)}</small></a>`;
+}
+
+// The reading guide covers the zoo's own format. Other formats keep their
+// original documentation, which the dataset page links to.
+function readingLink(r) {
+  return r.format === "zoo-hdf5" ? '<a href="#reading">How to read the data</a>'
+    : `<a href="${datasets[r.dataset].url}">Format documentation</a>`;
 }
 
 function readingPage() {
@@ -179,13 +186,13 @@ function collection() {
   main.innerHTML = `${back}<h1>Recordings</h1>
     <p class="label">${count} traces · ${specimens.length - count} image-only specimens · ${Object.keys(recordings).length} recordings</p>
     ${Object.values(datasets).map(ds => `<p><a href="${ds.url}">${ds.title}</a> · ${ds.authors.join(", ")} · ${ds.license}<br>${ds.description}</p>`).join("")}
-    <p><a href="#reading">Read HDF5 files in Python, MATLAB or R →</a></p>
+    ${Object.values(recordings).some(r => r.format === "zoo-hdf5") ? '<p><a href="#reading">Read zoo HDF5 files in Python, MATLAB or R →</a></p>' : ""}
     <div class="actions">${specimens.length ? download(catalog.bundle, "Specimens ZIP") : ""}<a class="button" href="data/catalog.json" download>Manifest &amp; checksums ↓</a>
     ${Object.keys(recordings).length ? '<button id="all">Show all windows</button>' : ""}</div>
     ${standalone.length ? section("<h2>Standalone specimens</h2>" + specimenList(standalone)) : ""}
     ${Object.values(recordings).map(r => section(`
       <div class="row">${recordingLink(r)}${recordingDownload(r)}</div>
-      <p>${r.tracker} · ${r.description}</p>
+      <p>${r.tracker} · ${r.description} · ${readingLink(r)}</p>
       <details><summary>${windowsFor(r.id).length} specimen windows</summary>${specimenList(windowsFor(r.id))}</details>`)).join("")}`;
   main.querySelector("#all")?.addEventListener("click", e => {
     const open = !!main.querySelector("details:not([open])");
