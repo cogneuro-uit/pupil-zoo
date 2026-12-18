@@ -77,8 +77,6 @@ button:hover,.button:hover,.chips button:hover {background:#ffedb6;color:var(--i
 .tag {background:#fae8ad;border:0;color:var(--ink);font-size:15px;font-weight:900;padding:6px 13px;border-radius:5px}
 #plot {height:clamp(320px,44vh,490px);margin:12px 0}
 .caption {margin:0;color:#476357}
-.methods {margin-top:14px}
-.methods label {cursor:pointer}
 input[type=checkbox] {accent-color:var(--ink);width:18px;height:18px;vertical-align:middle}
 details {margin-top:12px}
 details p {margin:10px 0 0}
@@ -174,3 +172,10 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .reading .actions {margin:18px 0}
 .reading .jump {font-size:16px;padding:7px 15px}
 .reading li {margin-bottom:10px}
+
+.overlays {margin-top:18px;border-top:1px solid #d0d0b9;padding-top:6px}
+.overlays h3 {margin:8px 0}
+.overlay {padding:8px 0}
+.overlay label {display:flex;align-items:center;gap:9px;cursor:pointer}
+.overlay p {margin:4px 0 0 27px;font-size:15px}
+.swatch {width:22px;height:4px;border-radius:2px;display:inline-block}

@@ -6,7 +6,7 @@ function escapeText(text) {
 }
 const guideData = JSON.parse(JSON.stringify(catalog), (_, value) =>
   typeof value === "string" ? escapeText(value) : value);
-const {animals, methods, recordings, specimens, datasets} = guideData;
+const {animals, recordings, specimens, datasets} = guideData;
 const byId = id => specimens.find(s => s.id === id || s.aliases?.includes(id));
 const windowsFor = id => specimens.filter(s => s.recording === id).sort((a,b) => a.start - b.start);
 const exampleOf = (s, id) => s.animals.some(a => a.id === id && a.role === "example");

@@ -140,8 +140,8 @@ def export_samples(folder, item, catalog, out):
     src = item.get("source")
     samples = folder / "samples.csv"
     if not samples.exists():
-        if src or not item["views"]:
-            raise ValueError(f"{sid}: supply a CSV snippet or an image")
+        if src or not item["views"] or item["overlays"]:
+            raise ValueError(f"{sid}: supply a CSV snippet, or an image without overlays")
         item["kind"] = "image"
         return
     frame = read_csv(samples)
@@ -166,18 +166,19 @@ def export_samples(folder, item, catalog, out):
     ordered = ["time_ms", *(f"{prefix}_{e}" for e in eyes for prefix in ("pupil", "valid"))]
     frame.to_csv(csv, index=False, columns=ordered)
     display = {"time": frame.time_ms, **signals(frame)}
-    for path in sorted(folder.glob("results/*.csv")):
-        key = path.stem
-        if key not in catalog["methods"]:
-            raise ValueError(f"Unknown method {key}")
+    files = {p.stem for p in folder.glob("overlays/*.csv")}
+    if files != set(item["overlays"]):
+        raise ValueError(f"{sid}: declare each overlays/*.csv file in the front matter")
+    for key, overlay in item["overlays"].items():
+        path = folder / "overlays" / f"{key}.csv"
         result = read_csv(path)
         if not np.array_equal(result.time_ms, frame.time_ms):
-            raise ValueError(f"Misaligned result {path}")
+            raise ValueError(f"Misaligned overlay {path}")
         for eye in eyes:
             display[f"{key}_{eye}"] = result[f"pupil_{eye}"]
-        result_path = out / f"{sid}-{key}.csv"
-        shutil.copyfile(path, result_path)
-        item["results"][key] = metadata(result_path)
+        target = out / f"{sid}-{key}.csv"
+        shutil.copyfile(path, target)
+        overlay.update(metadata(target))
     save_script(out / f"{sid}.js", f"window.traces['{sid}']", columns(display))
     item.update(metadata(csv), kind="trace", eyes=eyes, samples=len(frame),
                 missing=any(frame[f"valid_{e}"].eq(0).any() for e in eyes))
@@ -192,12 +193,10 @@ def compile_collection(root, out):
         raise ValueError(f"Use regular files in {collection}")
     animals = {a["id"]: dict(a, description=body)
                for _, a, body in entries(collection, "animals/*/index.md")}
-    methods = {m["id"]: dict(m, settings=body)
-               for _, m, body in entries(collection, "methods/*.md")}
     prefixes = {a["prefix"] for a in animals.values()}
     if len(prefixes) != len(animals) or "U" in prefixes:
         raise ValueError("Each animal needs a unique prefix other than U")
-    catalog = dict(schema_version=2, animals=animals, methods=methods,
+    catalog = dict(schema_version=3, animals=animals,
                    datasets={}, recordings={}, specimens=[])
     load_recordings(collection, out, catalog)
     seen = set()
@@ -211,7 +210,8 @@ def compile_collection(root, out):
             if label["id"] not in animals:
                 raise ValueError(f"Unknown animal in {path}")
         examples = [a["id"] for a in item["animals"] if a["role"] == "example"]
-        item.update(description=body, recording=None, results={}, views=item.get("views", []),
+        item.update(description=body, recording=None, overlays=item.get("overlays", {}),
+                    views=item.get("views", []),
                     signature=examples[0] if examples else None,
                     control=any(a["role"] == "comparison" for a in item["animals"]))
         figures(path.parent, item, out)

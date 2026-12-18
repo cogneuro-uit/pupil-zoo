@@ -66,8 +66,23 @@ class TestSources(unittest.TestCase):
 
     def test_reject_empty_specimen(self):
         self.specimen("B-111")
-        with self.assertRaisesRegex(ValueError, "CSV snippet or an image"):
+        with self.assertRaisesRegex(ValueError, "CSV snippet, or an image"):
             compile_collection(self.root, self.out)
+
+    def test_overlay_must_be_declared(self):
+        folder = self.specimen("B-111", trace=True)
+        (folder / "overlays").mkdir()
+        (folder / "overlays/smooth.csv").write_text(
+            "time_ms,pupil_left\n0,3.2\n1,3.15\n2,3.1\n")
+        with self.assertRaisesRegex(ValueError, "declare each"):
+            compile_collection(self.root, self.out)
+        index = folder / "index.md"
+        index.write_text(index.read_text().replace("id: B-111", """id: B-111
+overlays:
+  smooth: {label: Linear, description: Straight line across the gap.}"""))
+        item = compile_collection(self.root, self.out / "second")["specimens"][0]
+        self.assertEqual(item["overlays"]["smooth"]["label"], "Linear")
+        self.assertEqual(item["overlays"]["smooth"]["file"], "B-111-smooth.csv")
 
     def test_reject_duplicate_id(self):
         self.specimen("B-111", trace=True)
@@ -86,7 +101,7 @@ class TestSources(unittest.TestCase):
     def test_checked_in_catalog(self):
         compile_collection(ROOT, self.out)
         catalog = json.loads((self.out / "catalog.json").read_text())
-        self.assertEqual(catalog["schema_version"], 2)
+        self.assertEqual(catalog["schema_version"], 3)
         self.assertEqual(catalog["animals"]["blink"]["title"], "Blink")
         self.assertEqual(catalog["animals"]["slow-blink"]["title"], "Slow blink")
         self.assertEqual(catalog["animals"]["eye-ratio-drift"]["prefix"], "ERD")

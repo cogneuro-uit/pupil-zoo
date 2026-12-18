@@ -17,9 +17,8 @@ async function trace(id) {
   return window.traces[id];
 }
 
-const colors = { left: "#105545", right: "#a14727", standard: "#345dbc",
-  kink: "#8e3980", masked: "#345dbc", ratio: "#105545" };
-const methodNames = Object.fromEntries(Object.entries(methods).map(([id,m]) => [id,m.title]));
+const colors = { left: "#105545", right: "#a14727", ratio: "#105545" };
+const overlayColor = i => ["#345dbc", "#8e3980", "#b07a00", "#2a8c8c"][i % 4];
 
 async function thumbnail(el) {
   const data = await trace(el.dataset.trace);
@@ -46,7 +45,7 @@ async function thumbnail(el) {
   }).join("");
 }
 
-async function drawPlot(el, item, eye, methods, highlights = []) {
+async function drawPlot(el, item, eye, overlays, highlights = []) {
   const [data] = await Promise.all([trace(item.id), loadScript("plotly.js")]);
   if (!el.isConnected) return;
   const overview = !!(data.leftMin || data.rightMin);
@@ -66,10 +65,11 @@ async function drawPlot(el, item, eye, methods, highlights = []) {
       });
     }
     lines.push({x, y: data[key], name, mode: "lines", legendgroup: key, line});
-    if (!ratio) for (const method of methods) {
-      lines.push({x, y: data[method + "_" + key], mode: "lines",
-        name: methodNames[method] + (eyes.length > 1 ? " · " + name : ""),
-        line: {...line, width: 2.5, color: colors[method] || "#345dbc"}});
+    if (!ratio) for (const overlay of overlays) {
+      const index = Object.keys(item.overlays).indexOf(overlay);
+      lines.push({x, y: data[overlay + "_" + key], mode: "lines",
+        name: item.overlays[overlay].label + (eyes.length > 1 ? " · " + name : ""),
+        line: {...line, width: 2.5, color: overlayColor(index)}});
     }
   }
   const shapes = highlights.map(s => ({

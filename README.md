@@ -52,9 +52,8 @@ files cached, the tests also compare every excerpt and timeline to its parent.
 | Location | Contents |
 |---|---|
 | [Animals](collection/animals) | Common names, prefixes, field marks and interpretations |
-| [Specimens](collection/specimens) | Observations with CSV excerpts, figures and saved method outputs |
+| [Specimens](collection/specimens) | Observations with CSV excerpts, figures and contributed overlays |
 | [Datasets](collection/datasets) | Versioned manifests, citations and lightweight recording previews |
-| [Methods](collection/methods) | Settings and provenance of the saved comparisons |
 | [Catalog specification](schemas/catalog.md) | Machine-readable interface for external clients |
 | [Web](web) | Quarto page, plots, navigation and artwork |
 

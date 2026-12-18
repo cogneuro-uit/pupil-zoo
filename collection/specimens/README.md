@@ -59,7 +59,21 @@ Omit the two columns of an unrecorded eye. Use strictly increasing times.
 A validity flag of 1 indicates a measured unmasked value. Use 0 for missing
 or masked samples. A blank pupil cell always needs a 0 flag.
 
-Optional `results/<method>.csv` files contain `time_ms` and the corresponding
-pupil columns at exactly the same timestamps including context. Leave rejected
-samples blank. Document the method in `collection/methods/<method>.md`.
+## Overlays
+
+A contributor may add processed traces, such as an interpolated or cleaned
+signal, as overlays on the plot. Put each into `overlays/<name>.csv` with
+`time_ms` and the pupil columns at exactly the same timestamps as
+`samples.csv`. Leave rejected samples blank. Declare it in the front matter
+with a short label and description. Link to a notebook, script or package
+documentation that shows how it was made.
+
+```yaml
+overlays:
+  cubic:
+    label: Cubic interpolation
+    description: Blinks bridged by cubic interpolation with default settings.
+    contributor: Your Name
+    link: https://example.org/notebooks/cubic.ipynb
+```
 The [input schema](../../schemas/specimen.json) defines the front matter.

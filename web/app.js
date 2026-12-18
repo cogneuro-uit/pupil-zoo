@@ -115,7 +115,7 @@ function specimenList(items, selected) {
 
 function plotPanel(item, highlight, overview) {
   const entry = animalFor(highlight);
-  const overlays = overview ? [] : Object.keys(item.results);
+  const overlays = overview ? [] : Object.entries(item.overlays);
   const eyes = {};
   if (item.eyes.includes("left")) eyes.left = "Left";
   if (item.eyes.includes("right")) eyes.right = "Right";
@@ -128,12 +128,12 @@ function plotPanel(item, highlight, overview) {
     ${eyes.ratio ? '<p class="caption ratio-note">Above 1, the left pupil measures larger. Below 1, the right measures larger.</p>' : ""}
     <p class="caption">${overview ? "Median per time bin. Shading shows the min–max range in area views. Orange marks the selected window." :
     "Orange marks the catalog window. Gaps are missing or masked samples."} Drag to zoom. Click a legend entry to hide its line.</p>
-    ${overlays.length ? `<div class="actions methods"><strong>Compare fixes</strong>${overlays.map(m => `<label><input type="checkbox" value="${m}"> ${methodNames[m]}</label>`).join("")}</div>
-      <details><summary>Method settings</summary>${overlays.map(id => {
-        const method = methods[id];
-        return `<p><strong>${method.title}</strong> · ${method.software} <code>${method.revision}</code></p>
-          <p>${method.settings}</p><a href="data/${item.results[id].file}">Saved result CSV ↓</a>`;
-      }).join("")}</details>` : ""}`);
+    ${overlays.length ? `<div class="overlays"><h3>Overlays</h3>${overlays.map(([key, o], i) => `
+      <div class="overlay">
+        <label><input type="checkbox" value="${key}"><span class="swatch" style="background:${overlayColor(i)}"></span><strong>${o.label}</strong></label>
+        <p>${o.description}${o.contributor ? " · " + o.contributor : ""}</p>
+        <p>${o.link ? `<a href="${o.link}" target="_blank" rel="noopener">Details ↗</a> · ` : ""}<a href="data/${o.file}" download>CSV ↓</a></p>
+      </div>`).join("")}</div>` : ""}`);
 }
 
 function connectPlot(item, highlight) {
@@ -143,14 +143,14 @@ function connectPlot(item, highlight) {
     const eye = main.querySelector('#eyes [aria-pressed="true"]').dataset.key;
     const note = main.querySelector(".ratio-note");
     if (note) note.hidden = eye !== "ratio";
-    const methods = [...main.querySelectorAll(".methods input:checked")].map(c => c.value);
-    drawPlot(el, item, eye, methods, [highlight]).catch(reportError);
+    const overlays = [...main.querySelectorAll(".overlays input:checked")].map(c => c.value);
+    drawPlot(el, item, eye, overlays, [highlight]).catch(reportError);
   }
   controls.forEach(b => b.onclick = () => {
     controls.forEach(c => c.setAttribute("aria-pressed", c === b));
     render();
   });
-  main.querySelectorAll(".methods input").forEach(c => c.onchange = render);
+  main.querySelectorAll(".overlays input").forEach(c => c.onchange = render);
   main.querySelector("#reset").onclick = () => Plotly.relayout(el, {"xaxis.autorange":true, "yaxis.autorange":true});
   render();
 }
