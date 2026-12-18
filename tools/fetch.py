@@ -47,27 +47,32 @@ def matches(path, info):
             and metadata(path)["sha256"] == info["sha256"])
 
 
+def download(url, path, size, check):
+    """Stream to a temporary file beside path and move it there only if check(temp) holds."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+        temp = Path(stream.name)
+    try:
+        with urlopen(https_url(url), timeout=90) as response, temp.open("wb") as stream:
+            https_url(response.geturl())
+            while chunk := response.read(1024 * 1024):
+                stream.write(chunk)
+                if stream.tell() > size:
+                    raise ValueError(f"Unexpected size for {path.name}")
+        if not check(temp):
+            raise ValueError(f"Size or checksum mismatch for {path.name}")
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
 def fetch(path, info, status=False):
     if matches(path, info):
         return "verified"
     if status:
         return "mismatch" if path.exists() else "missing"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
-        temp = Path(stream.name)
-    try:
-        with urlopen(info["url"], timeout=90) as response, temp.open("wb") as stream:
-            https_url(response.geturl())
-            while chunk := response.read(1024 * 1024):
-                stream.write(chunk)
-                if stream.tell() > info["bytes"]:
-                    raise ValueError(f"Unexpected size for {path.name}")
-        if not matches(temp, info):
-            raise ValueError(f"Size or SHA-256 mismatch for {path.name}")
-        temp.replace(path)
-        return "downloaded and verified"
-    finally:
-        temp.unlink(missing_ok=True)
+    download(info["url"], path, info["bytes"], lambda temp: matches(temp, info))
+    return "downloaded and verified"
 
 
 def main():
