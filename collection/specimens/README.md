@@ -1,11 +1,11 @@
 # Specimen records
 
 Each specimen has a folder named after its permanent ID. For example,
-`PZ1234/index.md` could describe a figure-only sighting as follows.
+`C-123/index.md` could describe a figure-only sighting as follows.
 
 ```yaml
 ---
-id: PZ1234
+id: C-123
 animals:
   - {id: comb, role: example}
 eye: right
@@ -34,14 +34,18 @@ over a picture on that card.
 
 ## Add samples
 
-Choose one source. Both options support figures.
+A figure may stand alone. Whenever samples exist, include a compact
+`samples.csv` in Git. Its interactive plot is the primary view. Contributor
+figures remain available in full and for side-by-side inspection.
 
-- Add `samples.csv` beside `index.md` and include `measure` and `license` in
+- For standalone snippets include `measure` and `license` in
   the front matter. For example, `measure: Pupil diameter (mm)`. Include
   `tracker`, `sampling_rate` in Hz and `contributor` when known.
-- Reference a recording with the following front matter. Omit `window_ms`
-  for its entire time span. Individual windows on the same recording share
-  that recording ID.
+- For an excerpt from a registered recording, add the following front matter.
+  Include all samples in the half-open interval from start minus context to
+  end plus context. Use the parent recording's clock. Multiple specimens
+  can reference the same recording. For long effects choose representative
+  excerpts and use the parent timeline to show the full time course.
 
 ```yaml
 source:

@@ -1,54 +1,69 @@
 # Pupil Zoo
 
-A standalone field guide to pupillometry artifacts. Meet the [Blink](collection/animals/blink/index.md),
-[Slow blink](collection/animals/slow-blink/index.md), [Comb](collection/animals/comb/index.md)
-and [Drift](collection/animals/drift/index.md).
+A visual field guide to pupillometry artifacts. Start with a
+[Blink](collection/animals/blink/index.md), [Slow blink](collection/animals/slow-blink/index.md),
+[Comb](collection/animals/comb/index.md) or [Eye-ratio drift](collection/animals/eye-ratio-drift/index.md).
+
+The [Figshare release](https://doi.org/10.6084/m9.figshare.35397454.v1)
+contains seven binocular EyeLink recordings and a table of 27 viewing windows.
+See [How to open a recording](docs/recordings.md) for beginner examples
+in Python, MATLAB and R.
 
 ## Open the zoo
 
-Open `_site/index.html` in a browser after building. Everything needed for
-browsing, plotting and downloads is inside that folder. A specimen with samples
-opens on the interactive trace. A contributor can include their own figure
-alongside it, or submit a picture alone.
-
-## Build from local files
-
-Use Python 3.11 or newer and Quarto. Install the build dependencies once,
-then build offline from the repository root.
+With Python 3.11 or newer and Quarto installed, run the following from the repository root.
 
 ```sh
 python -m pip install -r requirements.txt
 ./build.sh
-python -m unittest -v
 ```
 
-- `./build.sh` renders the local collection into `_site/`. Keep it private.
-- `./build.sh --public` builds a separate `_public/` using the reviewed records
-  in `collection/`. It skips the private collection even on a keeper’s machine.
-- `./build.sh --web-only` refreshes the interface using a previous local catalog.
-  Run a full build whenever measurements or editorial content change.
+Open `_site/index.html` in a browser. The interactive traces, correction overlays,
+contributor figures and recording timelines work offline. Keep the generated
+folder together. The **Specimens ZIP** contains excerpts and the catalog.
+Use **Recording HDF5** for the full available time series on Figshare.
 
-The build reads local files only. No sibling checkout, Figshare token or
-pypillometry installation is required. The original method results are saved
-as separate CSVs. Their descriptions retain the software revision and settings.
+A clean clone contains everything needed to build the guide after installing
+dependencies. The build works without credentials or a sibling checkout.
+Use `./build.sh --web-only` to reuse generated data after interface edits.
+Use `./build.sh --public` to render the same shareable collection to `_public/`.
 
-## Where to work
+## Download source data
+
+Choose one of these commands. Only PyYAML and the Python standard library are
+needed for the downloader.
+
+```sh
+python tools/fetch.py SB-001                # Parent of the slow blink
+python tools/fetch.py eyelink_02            # Same recording by name
+python tools/fetch.py artifact-recordings   # All ten files in the deposit
+python tools/fetch.py --all                 # Every registered source
+python tools/fetch.py --status              # Local checks only
+```
+
+Downloads go to `data/recordings/<dataset>/`, outside Git. Pass `--cache DIR`
+to choose another location. The downloader verifies sizes and SHA-256
+checksums, skips matching files and replaces stale files only after successful
+verification. Run `python -m unittest -v` after building. With the original
+files cached, the tests also compare every excerpt and timeline to its parent.
+
+## How the collection works
 
 | Location | Contents |
 |---|---|
-| [collection/animals](collection/animals) | Stable animal IDs, common names, aliases, field marks and interpretations |
-| [collection/specimens](collection/specimens) | Reviewed observations with optional CSV, contributor figures and saved results |
-| [collection/datasets](collection/datasets) | Dataset citations and recording metadata |
-| [collection/methods](collection/methods) | Provenance and settings for saved comparisons |
-| `data/private/` | Local collection records with the same layout, excluded from Git |
-| `data/recordings/<dataset>/` | Local, checksum-verified HDF5 files, excluded from Git |
-| [web](web) | Quarto page, plots, navigation and artwork |
-| [schemas](schemas) | Specimen validation and the catalog contract for external clients |
+| [Animals](collection/animals) | Common names, prefixes, field marks and interpretations |
+| [Specimens](collection/specimens) | Observations with CSV excerpts, figures and saved method outputs |
+| [Datasets](collection/datasets) | Versioned manifests, citations and lightweight recording previews |
+| [Methods](collection/methods) | Settings and provenance of the saved comparisons |
+| [Catalog specification](schemas/catalog.md) | Machine-readable interface for external clients |
+| [Web](web) | Quarto page, plots, navigation and artwork |
 
-The seven inherited recordings, 27 windows and their method outputs are
-private. Back up **both** parts of `data/` with the checkout to retain them.
-A fresh clone contains the field guide and any cleared contributions. It
-does not contain private samples. A clean public build can therefore have
-animal descriptions before any specimens are released.
+[Report a sighting or contribute a specimen](CONTRIBUTING.md).
 
-See [Contributing](CONTRIBUTING.md) and the [catalog contract](schemas/catalog.md).
+## Data credit
+
+Matthias Mittner. *Pupil Zoo: binocular pupillometry recordings of blinks,
+slow blinks, comb artifacts and eye-ratio drift*. Figshare, version 1.
+[DOI 10.6084/m9.figshare.35397454.v1](https://doi.org/10.6084/m9.figshare.35397454.v1).
+The deposited data are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Other contributions carry their own credits and reuse terms.

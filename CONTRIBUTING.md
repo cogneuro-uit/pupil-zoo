@@ -18,9 +18,12 @@ when creating a GitHub issue.
 
 1. Look for the same observation in the collection. A second view belongs
    on the existing specimen. For a new event, reserve an unused permanent
-   PZ number. Preserve IDs when names or annotations change.
-2. Add a [specimen record](collection/specimens/README.md). Keep uncleared
-   material in `data/private/`. For a parent recording, follow the
+   accession number. The current prefixes are B for Blink, SB for Slow blink,
+   C for Comb, ERD for Eye-ratio drift and U for unidentified specimens.
+   Use at least three digits, as in `SB-001`. Preserve IDs when names or
+   annotations change. Record old IDs under `aliases`.
+2. Add a [specimen record](collection/specimens/README.md). Include only material
+   cleared for public sharing. For a parent recording, follow the
    [dataset guide](collection/datasets/README.md).
 3. Use established names such as Blink and Slow blink where they fit.
    A blink has recognizable closing and reopening flanks. A gap alone

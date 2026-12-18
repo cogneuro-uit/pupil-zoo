@@ -1,41 +1,77 @@
-# Datasets and recordings
+# Public dataset registry
 
-Each dataset has a directory named after its ID. In `example-study/index.md`
-use YAML front matter followed by a description of the data and any restrictions.
+Use one folder per dataset. See [the first Pupil Zoo release](artifact-recordings/)
+for a complete example. Only include public sources with permission to share
+the excerpts and previews. Keep large files in a research archive.
+
+## Dataset record
+
+In `example-study/index.md`, add front matter and then describe the source.
 
 ```yaml
 ---
 id: example-study
 title: Example study
-source: archive identifier and version
+authors: [Example Author]
 url: https://example.org/study
 access: public
+ownership: third-party
 license: specify the actual reuse terms
 ---
 ```
 
-Keep private records under `data/private/datasets/` with `access: private`.
-Place the corresponding recording file under
-`data/recordings/example-study/session_01.h5`. The file must be present
-before building. Only reference cleared files from public metadata.
+Use `ownership: zoo` for recordings curated and deposited by the zoo.
+Keep the original citation and file format for third-party sources.
 
-In `example-study/recordings/session_01.yaml` use the following fields.
+## Source manifest
+
+Add `manifest.yaml`. Pin the release and record the size and SHA-256 of
+each file. For Figshare use its numeric file IDs. For example, the manifest
+entry for the slow blink recording is as follows.
 
 ```yaml
-id: session_01
-title: A long session
-tracker: Tracker model
-sampling_rate: 100
-scope: session
-measure: Pupil diameter (mm)
-description: Entire session, downsampled to 100 Hz.
-file: session_01.h5
-sha256: replace with the digest of the HDF5 file
+provider: figshare
+article: 35397454
+version: 1
+files:
+  eyelink_02.h5:
+    file_id: 72773314
+    bytes: 1205221
+    sha256: 59d09d92ebd0cd6c75022e8dfee3810ecbbd9ed5b8fbeb93ed06e027e1f50aa9
 ```
 
-Recording IDs are globally unique lowercase identifiers. Use `scope: excerpt`
-for a partial recording and `scope: session` for a full session. Record any
-prior processing. If converted, include `source_sha256` for the upstream file.
-Each HDF5 file contains plain one-dimensional arrays under `/samples`,
-one per [CSV column](../specimens/README.md). Remove any identifying attributes
-before contributing. Reference each recording from at least one specimen.
+For another archive use `provider: https`, omit `article` and replace
+`file_id` with `url` pointing to the direct public HTTPS download. Use
+simple filenames without directory separators. Dataset downloads include
+all listed files, including readmes. A specimen download retrieves only
+the source file referenced by its parent.
+
+## Recording and overview
+
+Add one YAML file per recording under `recordings/`. Use a unique lowercase
+ID for the filename and the `id` field. The `file` must match a manifest key.
+See [eyelink_02.yaml](artifact-recordings/recordings/eyelink_02.yaml).
+Include the first and last sample times in milliseconds, rate in Hz, units,
+eye channels and prior processing. Mark a complete session as `session`
+and a partial recording as `excerpt`.
+
+Store a small timeline under the same name with a `.json` extension.
+From the repository root, this Python example generates the timeline
+after `python tools/fetch.py eyelink_02`.
+
+```python
+import json
+from pathlib import Path
+from export import overview, read_recording
+
+recording = Path("data/recordings/artifact-recordings/eyelink_02.h5")
+preview = overview(read_recording(recording))
+Path("eyelink_02.json").write_text(json.dumps(preview, separators=(",", ":")) + "\n")
+```
+
+Move the result beside the YAML. For a third-party format, read the
+measurements in its own software and prepare an equivalent preview.
+Provide the samples in recording time, using the same columns as the
+[specimen CSV](../specimens/README.md). Use the median per eye with min/max
+ranges in up to 950 bins and the median of paired left/right ratios when
+available. Add at least one specimen per recording.
