@@ -15,3 +15,7 @@ CLAUDE.md
 /_public/
 /.zoo-build-*/
 **/__pycache__/
+
+# Large source recordings belong in archives.
+*.h5
+*.hdf5
