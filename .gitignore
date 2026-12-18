@@ -10,3 +10,8 @@ CLAUDE.md
 .claude/
 .agents/
 .codex/
+
+/data/
+/_public/
+/.zoo-build-*/
+**/__pycache__/
