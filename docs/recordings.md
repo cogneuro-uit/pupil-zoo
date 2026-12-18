@@ -1,27 +1,38 @@
 # How to open a Pupil Zoo recording
 
-Start with **eyelink_02.h5**. Download it from the Pupil Zoo dataset and
-put it in the folder where you run your code. To see a slow blink, try
-the example below for your language. You only need one of the three.
+Every recording released by the Pupil Zoo uses the same simple HDF5
+layout, whatever tracker produced it. The same few lines of code therefore
+open any of them. The examples use **eyelink_02.h5** from the
+[first Pupil Zoo release](https://doi.org/10.6084/m9.figshare.35397454).
+Download it and put it in the folder where you run your code. For another
+recording, change the file name and the time window. You only need one of
+the three languages.
 
 ## What is in the file?
 
 Think of an HDF5 file as a folder of columns. The folder called
-`samples` contains five columns of the same length. The first value of
-each column belongs to the first sample, and so on.
+`samples` contains columns of the same length. The first value of each
+column belongs to the first sample, and so on.
 
 - **time_ms** gives the time in milliseconds relative to the start of
   the recording. Divide by 1,000 to get seconds.
-- **pupil_left** and **pupil_right** give the area of each pupil in the
-  tracker's own units. These numbers are areas, not diameters in millimeters.
+- **pupil_left** and **pupil_right** give the pupil size of each eye.
+  A recording of one eye only has the column for that eye.
 - **valid_left** and **valid_right** tell you which values to use. A 1
-  means use the sample. A 0 means leave a gap, even if the area column
+  means use the sample. A 0 means leave a gap, even if the pupil column
   still contains a number.
 
-Each example reads the left eye, masks invalid samples and plots the
-interval from 2.69 to 4.10 seconds. Look for a sharp fall, a gap and a
-slower rise. This is specimen **SB-001**. The selected window includes
-a little extra time on each side so you can see the surrounding signal.
+Trackers measure pupil size differently. Some report an area in their own
+units, others a diameter in millimeters. The file says which in its
+**pupil_measure** attribute. Further attributes name the `tracker`, the
+`sampling_rate` in samples per second and give a short `description`.
+Always check the measure before comparing numbers between recordings.
+
+Each example prints the measure, reads the left eye, masks invalid
+samples and plots the interval from 2.69 to 4.10 seconds. Look for a
+sharp fall, a gap and a slower rise. This is specimen **SB-001**, a slow
+blink. The selected window includes a little extra time on each side so
+you can see the surrounding signal.
 
 ## Python
 
@@ -33,16 +44,18 @@ import h5py
 import matplotlib.pyplot as plt
 
 with h5py.File("eyelink_02.h5", "r") as file:
+    measure = file.attrs["pupil_measure"]
     samples = file["samples"]
     seconds = samples["time_ms"][:] / 1000
-    area = samples["pupil_left"][:].astype(float)
+    pupil = samples["pupil_left"][:].astype(float)
     valid = samples["valid_left"][:]
 
-area[valid == 0] = float("nan")
+print(measure)
+pupil[valid == 0] = float("nan")
 window = (seconds >= 2.69) & (seconds < 4.10)
-plt.plot(seconds[window], area[window])
+plt.plot(seconds[window], pupil[window])
 plt.xlabel("Time (s)")
-plt.ylabel("Left pupil area (tracker units)")
+plt.ylabel("Left pupil: " + measure)
 plt.show()
 ```
 
@@ -53,15 +66,17 @@ containing the file.
 
 ```matlab
 file = 'eyelink_02.h5';
+measure = h5readatt(file, '/', 'pupil_measure');
 seconds = double(h5read(file, '/samples/time_ms')) / 1000;
-area = double(h5read(file, '/samples/pupil_left'));
+pupil = double(h5read(file, '/samples/pupil_left'));
 valid = h5read(file, '/samples/valid_left');
 
-area(valid == 0) = NaN;
+disp(measure)
+pupil(valid == 0) = NaN;
 window = seconds >= 2.69 & seconds < 4.10;
-plot(seconds(window), area(window))
+plot(seconds(window), pupil(window))
 xlabel('Time (s)')
-ylabel('Left pupil area (tracker units)')
+ylabel(['Left pupil: ' measure])
 ```
 
 ## R
@@ -70,40 +85,28 @@ Install the reader once with `install.packages("hdf5r")`. Run this in R.
 
 ```r
 file <- hdf5r::H5File$new("eyelink_02.h5", mode = "r")
+measure <- hdf5r::h5attr(file, "pupil_measure")
 seconds <- file[["samples/time_ms"]][] / 1000
-area <- file[["samples/pupil_left"]][]
+pupil <- file[["samples/pupil_left"]][]
 valid <- file[["samples/valid_left"]][]
 file$close_all()
 
-area[valid == 0] <- NA_real_
+print(measure)
+pupil[valid == 0] <- NA_real_
 window <- seconds >= 2.69 & seconds < 4.10
-plot(seconds[window], area[window], type = "l",
-     xlab = "Time (s)", ylab = "Left pupil area (tracker units)")
+plot(seconds[window], pupil[window], type = "l",
+     xlab = "Time (s)", ylab = paste("Left pupil:", measure))
 ```
 
 ## Try another example
 
 For the right eye change both `pupil_left` and `valid_left` to their
-right-eye equivalents. To see a comb, open **eyelink_03.h5** and look at
-the right eye from 163.49 to 165.05 seconds. To see the entire recording,
-plot all of the times and areas without selecting a window.
+right-eye equivalents. To see the entire recording, plot all of the times
+and values without selecting a window. Each release lists its recordings
+and the time windows of its specimens at the end of its README. The
+Pupil Zoo field guide shows every specimen in context.
 
-## About these recordings
+## Credit
 
-The seven files contain binocular EyeLink measurements. Files 01, 02,
-03 and 09 are excerpts at 1,000 samples per second. Files 04, 05 and 06
-were downsampled to 100 samples per second and include masked samples.
-File 04 covers a complete session. Files 05 and 06 are excerpts. File
-numbers are recording labels. They do not indicate a participant count.
-
-The accompanying **windows.csv** lists 27 observations. Start times are
-included and end times are excluded. Times and extra context are in
-milliseconds on the recording clock. Subtract the context from the start
-and add it to the end to reproduce the view. These are inspection windows,
-not precise annotations of eyelid movements. Some ordinary blinks are
-included for comparison with slow blinks. **SHA256SUMS** lists checksums
-for verifying the downloaded files.
-
-Please credit Matthias Mittner and cite the Pupil Zoo dataset on Figshare
-when reusing these recordings. The license is Creative Commons Attribution
-4.0 International (CC BY 4.0).
+Each release names its authors, license and citation at the end of its
+README and on its archive page. Please cite the release you used.
