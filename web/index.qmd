@@ -1,0 +1,44 @@
+---
+format:
+  html:
+    minimal: true
+    template: shell.html
+---
+
+```{=html}
+<header>
+  <a href="#guide" class="brand"><img src="eye.svg" alt="" width="50" height="46">Pupil Zoo</a>
+  <nav aria-label="Main">
+    <a href="#guide">Field guide</a>
+    <a href="#recordings">Recordings</a>
+    <a href="#mysteries">Mysteries</a>
+    <a href="#about">About</a>
+  </nav>
+  <a class="sign" href="#report">Report a sighting</a>
+</header>
+<main tabindex="-1">
+  <noscript>This interactive field guide requires JavaScript.</noscript>
+</main>
+<template id="gate">
+  <section class="gate">
+    <div>
+      <p class="label">A field guide to pupillometry artifacts</p>
+      <h1>Seen this in the wild?</h1>
+      <p>Match a trace, explore the recording and compare fixes.</p>
+      <div class="actions">
+        <button class="ticket" id="match">Find a match <span>→</span></button>
+        <button class="surprise">
+          <svg viewBox="-10 -14 40 32" width="36" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5">
+            <circle cx="0" cy="6" r="8"/><circle cx="19" cy="6" r="8"/>
+            <path d="M-8 5l5-15h7l4 15M11 5l4-15h7l5 15M6-3h7"/>
+          </svg>Surprise me
+        </button>
+      </div>
+    </div>
+  </section>
+</template>
+<footer>
+  <span>Local collection · Private Figshare source</span>
+  <em>Please do not feed the artifacts.</em>
+</footer>
+```

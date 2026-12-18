@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="600 91 520 286">
+<defs>
+<style>.line{stroke:#143f35;stroke-width:3;stroke-linecap:round;fill:none}.paper{fill:#fffdf4}
+#blink:target ~ g #eyes {transform-box:fill-box;transform-origin:center;animation:blink .22s}
+@keyframes blink {50%{transform:scaleY(.06)}}
+</style>
+  <g id="leaf">
+    <path d="M0 0 Q-32-69 54-92 Q65-25 0 0"/>
+    <path d="M0 0 Q13-35 39-70" class="line" opacity=".5"/>
+  </g>
+  <g id="eye">
+    <circle r="52" fill="#fadc95" stroke="#522d25" stroke-width="4"/>
+    <circle r="42" fill="#fff8dc"/>
+    <circle cy="2" r="33" fill="#142e2b"/>
+    <circle cx="-11" cy="-12" r="9.5" class="paper"/>
+    <circle cx="5" cy="-19" r="4" class="paper"/>
+  </g>
+  <g id="paw" stroke="#522d25" stroke-width="3" fill="#df8951">
+    <rect x="-18" y="0" width="17" height="32" rx="9" transform="rotate(9)"/>
+    <rect x="-4" y="-3" width="17" height="38" rx="9"/>
+    <rect x="10" y="-1" width="16" height="29" rx="8" transform="rotate(-9)"/>
+  </g>
+</defs>
+  <g id="blink"/>
+  <circle cx="920" cy="242" r="137" fill="#ffbf4b"/>
+  <g fill="#368368">
+    <use href="#leaf" transform="translate(792 337) rotate(-75) scale(1.9)"/>
+    <use href="#leaf" transform="translate(761 329) rotate(-30) scale(1.8)"/>
+    <use href="#leaf" transform="translate(1081 319) rotate(-12) scale(2.2)"/>
+    <use href="#leaf" transform="translate(1085 175) rotate(185) scale(1.45)"/>
+    <use href="#leaf" transform="translate(688 382) rotate(-74) scale(.85)"/>
+  </g>
+  <g fill="#a5c36a">
+    <use href="#leaf" transform="translate(755 328) rotate(-82) scale(1.3)"/>
+    <use href="#leaf" transform="translate(1048 318) rotate(22) scale(1.6)"/>
+    <use href="#leaf" transform="translate(1086 101) rotate(180) scale(.85)"/>
+    <use href="#leaf" transform="translate(1060 109) rotate(220) scale(.86)"/>
+  </g>
+  <!-- Tarsier -->
+  <g transform="translate(917 238) rotate(6)" stroke-linejoin="round">
+    <path d="M-80 26Q-112 85-96 175H92Q116 83 77 22Z" fill="#ac5836" stroke="#522d25" stroke-width="4"/>
+    <ellipse cy="120" rx="63" ry="80" fill="#fadc95"/>
+    <path d="M-96 7Q-150-9-132-83Q-67-87-56-52L56-52Q67-87 132-83Q150-9 96 7Z" stroke="#522d25" stroke-width="5" fill="#dc8250"/>
+    <path d="M-92-8Q-128-23-121-70Q-88-73-71-49M92-8Q128-23 121-70Q88-73 71-49" fill="#8f4533"/>
+    <path d="M-107 0Q-113-72-17-83L-27-94L1-86L18-99L14-84Q109-75 107 0Q102 64 0 73Q-98 62-107 0Z" fill="#d78248" stroke="#522d25" stroke-width="4"/>
+    <ellipse cy="40" rx="42" ry="28" fill="#fadc95"/>
+    <g id="eyes">
+      <use href="#eye" x="-52" y="-5"/><use href="#eye" x="52" y="-5"/>
+    </g>
+    <path d="M-10 33Q0 29 10 33Q0 49-10 33" fill="#522d25"/>
+    <path d="M-9 48Q0 54 9 48" class="line"/>
+  </g>
+  <path d="M610 421Q823 304 1148 333" stroke="#442e22" stroke-width="38" fill="none"/>
+  <path d="M610 416Q823 299 1148 328" stroke="#8e5030" stroke-width="22" fill="none"/>
+  <use href="#paw" transform="translate(845 321) rotate(-9)"/>
+  <use href="#paw" transform="translate(975 311) rotate(2)"/>
+  <g fill="#779e54">
+    <use href="#leaf" transform="translate(1119 399) rotate(-70) scale(1.2)"/>
+    <use href="#leaf" transform="translate(733 409) rotate(-70) scale(1.15)"/>
+    <use href="#leaf" transform="translate(699 409) rotate(-5) scale(1.03)"/>
+  </g>
+</svg>
