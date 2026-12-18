@@ -4,7 +4,9 @@ const seconds = ms => Number((ms / 1000).toFixed(3)) + " s";
 const duration = ms => ms >= 60000 ? Number((ms / 60000).toFixed(1)) + " min" : seconds(ms);
 const size = n => n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.ceil(n / 1000) + " KB";
 const span = s => s.kind === "image" ? "Figure" : (s.start / 1000) + "–" + seconds(s.end);
-const download = (item, title) => `<a class="button" href="data/${item.file}" download>${title} ↓ <small>${size(item.bytes)}</small></a>`;
+const download = (item, title, main) => main
+  ? `<a class="ticket" href="data/${item.file}" download>${title} <small>${size(item.bytes)}</small><span>↓</span></a>`
+  : `<a class="button" href="data/${item.file}" download>${title} ↓ <small>${size(item.bytes)}</small></a>`;
 const back = '<a href="#guide">← Field guide</a>';
 const chip = (key, label, selected) => `<button data-key="${key}" aria-pressed="${selected}">${label}</button>`;
 const issue = id => `<a href="#report/${id}">Report a sighting →</a>`;
@@ -37,7 +39,7 @@ function guide() {
       const tags = [entry.title, entry.subtitle, ...(entry.aliases || [])];
       const items = specimens.filter(s => {
         const r = recordings[s.recording];
-        const text = [...tags, s.id, ...(s.aliases || []), trackerOf(s), r?.id, r?.title, s.contributor,
+        const text = [...tags, s.id, ...(s.aliases || []), trackerOf(s), r?.file, s.contributor,
           ...s.views.map(v => v.software)].join(" ").toLowerCase();
         return exampleOf(s,key) && text.includes(query)
           && (!tracker.value || trackerOf(s) === tracker.value)
@@ -55,10 +57,10 @@ function guide() {
     }).join("") || section("No matches. Try another name, timescale or tracker.");
     if (specimens.length && !query && scale === "All" && !tracker.value && !eye.value)
       cards.insertAdjacentHTML("beforeend", `
-      <a class="archives" href="#recordings">
+      <a class="archives" href="#specimens">
         <p class="label">Behind the exhibits</p>
         <h2>Explore the collection →</h2>
-        <p>${specimens.length} specimens · ${Object.keys(recordings).length} recordings</p>
+        <p>${specimens.length} specimens · ${Object.keys(animals).length} artifacts</p>
       </a>`);
     thumbnails(cards);
   }
@@ -103,14 +105,6 @@ function guide() {
     scaleButtons[0].click();
   };
   update();
-}
-
-function specimenList(items, selected) {
-  return `<div class="list">${items.map(s => `
-    <a href="#specimen/${s.id}" ${s.id === selected ? 'aria-current="page"' : ''}>
-      <small class="tag">${s.id}</small><strong>${span(s)}</strong>
-      <span>${titleOf(s)}${s.views.length && s.kind === "trace" ? " · figure" : ""}</span>→
-    </a>`).join("")}</div>`;
 }
 
 function plotPanel(item, highlight, overview) {
@@ -213,7 +207,7 @@ function route() {
   const [page, rawId, windowId] = location.hash.slice(1).split("/");
   const id = page === "specimen" ? byId(rawId)?.id : rawId;
   const selected = windowId && byId(windowId)?.id;
-  const active = {mysteries:"unclassified", reading:"recordings", recording:"recordings", specimen:"guide", animal:"guide"}[page] || page || "guide";
+  const active = {mysteries:"unclassified", recordings:"specimens", reading:"specimens", recording:"specimens", specimen:"guide", animal:"guide"}[page] || page || "guide";
   document.querySelectorAll("nav a").forEach(a => {
     if (a.hash === "#" + active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -224,7 +218,7 @@ function route() {
   if (previous && window.Plotly) Plotly.purge(previous);
   document.title = "Pupil Zoo";
   if (page === "specimen" && id || page === "recording" && Object.hasOwn(recordings,id)) details(id, selected);
-  else if (page === "recordings") collection();
+  else if (page === "specimens" || page === "recordings") specimensPage();
   else if (page === "reading") readingPage();
   else if (page === "report") report(id);
   else if (page === "animal" && Object.hasOwn(animals,id)) animalPage(id);

@@ -37,7 +37,7 @@ format:
   </svg>Pupil Zoo</a>
   <nav aria-label="Main">
     <a href="#guide">Field guide</a>
-    <a href="#recordings">Recordings</a>
+    <a href="#specimens">Specimens</a>
     <a href="#unclassified">Unclassified</a>
     <a href="#about">About</a>
   </nav>

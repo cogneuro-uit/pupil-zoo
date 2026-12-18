@@ -15,7 +15,7 @@ h1,h2,h3,p {margin:0 0 16px}
 h1 {margin-top:14px}
 h2,.brand {font-size:clamp(25px,3vw,33px)}
 h3 {margin-top:24px;font-size:1.2rem;line-height:1.2}
-header,nav,.brand,.row,.actions,.chips,footer,#filters:not([hidden]),.list a {
+header,nav,.brand,.row,.actions,.chips,footer,#filters:not([hidden]),.record {
   display:flex;align-items:center;flex-wrap:wrap;gap:14px;
 }
 .row,footer {justify-content:space-between}
@@ -28,7 +28,7 @@ header {min-height:98px;gap:38px;padding:16px 0 26px;position:relative;margin-bo
 .brand:hover .keeper-eyes {animation:keeper-blink .25s ease-in-out}
 @keyframes keeper-blink {38%,52% {transform:scaleY(.05)}}
 @media (prefers-reduced-motion:reduce) {.brand:hover .keeper-eyes {animation:none}}
-header a,.ticket,.button,.card,.list a,.record {text-decoration:none}
+header a,.ticket,.button,.card {text-decoration:none}
 .brand {margin-right:auto;gap:10px}
 nav {gap:32px;font-size:17px}
 nav [aria-current] {text-decoration:underline #df7745 4px;text-underline-offset:8px}
@@ -83,11 +83,12 @@ details p {margin:10px 0 0}
 .columns {display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:40px}
 aside {padding:20px;background:#ffebae;border-radius:4px 16px 4px 16px}
 aside p {margin:8px 0 0}
-.record,.list a {border-bottom:1px solid #c6c9b3;padding:13px 0;display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center}
-.record {flex-direction:column;align-items:start;font-size:20px}
-.record span,.list a {font-size:16px;font-weight:normal}
-.list a span {margin-left:auto}
-.list [aria-current] {background:#fff9e7}
+.record {border-bottom:1px solid #c6c9b3;padding:10px 0;flex-wrap:wrap;gap:5px 14px;font-size:16px}
+.record span {margin-right:auto}
+.source {font-size:16px;margin:18px 0}
+.also summary {font-weight:bold;margin:26px 0 14px}
+.group {margin-top:28px;margin-bottom:12px;align-items:baseline;justify-content:start;gap:16px}
+.group span {font-size:16px}
 #filters {margin-bottom:26px}
 #filters input {flex:1;min-width:min(315px,100%)}
 form label {display:block;font-weight:bold;margin-bottom:14px}
@@ -137,7 +138,6 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
   .downloads {gap:9px}
   .panel {padding:12px}
   .panel:has(#plot) {margin-inline:-2%}
-  .list a span {margin-left:0}
   .card h3 {font-size:20px}
   .card svg {max-height:126px}
   .columns {gap:20px}

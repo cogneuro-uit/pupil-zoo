@@ -100,22 +100,23 @@ function articleTeaser(key) {
 function details(id, selected) {
   const overview = Object.hasOwn(recordings,id);
   const s = overview ? windowsFor(id).find(w => w.id === selected) || windowsFor(id)[0] : byId(id);
-  if (!s) return collection();
+  if (!s) return specimensPage();
   const r = recordings[s.recording];
   const entry = animalFor(s);
   const item = overview ? r : s;
   const hasTrace = s.kind === "trace";
-  const name = overview ? r.title : titleOf(s);
+  const name = overview ? r.file : titleOf(s);
   const rate = (r || s).sampling_rate;
-  const meta = [trackerOf(s), rate && rate + " Hz", overview ? duration(r.end) : span(s),
-    s.contributor, s.license].filter(Boolean);
+  const meta = overview ? [r.tracker, rate + " Hz", duration(r.end - r.start), datasets[r.dataset].authors.join(", ")]
+    : [trackerOf(s), rate && rate + " Hz", span(s), s.contributor, s.license].filter(Boolean);
   const labels = s.animals.map(a => `<a href="#animal/${a.id}">${animals[a.id].title}${a.role === "example" ? "" : " · " + a.role}</a>`);
   const other = specimens.filter(x => x.id !== s.id && (!r || x.recording !== r.id) &&
     s.animals.some(a => exampleOf(x,a.id)));
   const figures = !overview && s.views.length;
   document.title = name + " · Pupil Zoo";
-  main.innerHTML = `<div class="crumbs">${back} / ${labels.join(" / ") || '<a href="#unclassified">Unclassified</a>'}
-    ${!overview && r ? `/ <a href="#recording/${r.id}/${s.id}">${r.id}</a>` : ""}</div>
+  const crumbs = overview ? ['<a href="#specimens">Specimens</a>', selected && `<a href="#specimen/${s.id}">${s.id}</a>`, "Whole recording"]
+    : [labels.join(" / ") || '<a href="#unclassified">Unclassified</a>', s.id];
+  main.innerHTML = `<div class="crumbs">${[back, ...crumbs].filter(Boolean).join(" / ")}</div>
     <div class="row"><h1>${name}</h1><button id="copy" class="tag" title="Copy link">${overview ? "Recording" : "Specimen"} · ${id} ⧉</button></div>
     <p class="meta">${meta.join(" · ")}</p>
     ${overview ? `<p>${r.description}</p>` : window.articles.specimens[s.id] || article(s.signature).lead}
@@ -124,14 +125,16 @@ function details(id, selected) {
       ${hasTrace ? plotPanel(item,s,overview) : ""}
       ${figures ? figureGallery(s) : ""}
     </div>
-    <div class="actions downloads">
-      ${overview ? `<a class="ticket" href="#specimen/${s.id}">Open ${s.id} <span>→</span></a>` :
-        (r ? `<a class="ticket" href="#recording/${r.id}/${s.id}">View in recording <span>→</span></a>` : "") +
-        (hasTrace ? download(s, "Snippet CSV") : "")}
-      ${r ? recordingDownload(r) + readingLink(r) + ' <a href="#recordings">Source dataset →</a>' : ""}
-    </div>
-    ${r ? `<h2>Windows in ${r.id}</h2>${gallery(windowsFor(r.id), s.id)}` : ""}
-    ${other.length ? '<h2>More of this artifact</h2>' + gallery(other) : ""}
+    ${overview ? `<div class="actions downloads">
+        <a class="ticket" href="#specimen/${s.id}">Open ${s.id} <span>→</span></a>${recordingDownload(r)}${readingLink(r)}</div>
+      <h2>Specimens in this recording</h2>${gallery(windowsFor(r.id), s.id)}` : `
+      ${hasTrace ? `<div class="actions downloads">${download(s, "Snippet CSV", true)}</div>` : ""}
+      ${r ? `<p class="source"><strong>Source</strong> ${r.file} · ${r.tracker} · ${duration(r.end - r.start)} ·
+        <a href="#recording/${r.id}/${s.id}">Whole recording →</a> ·
+        <a href="${r.url}">${fileType(r)} ↓</a> <small>${size(r.bytes)}</small> · ${readingLink(r)}</p>` : ""}
+      ${other.length ? '<h2>More of this artifact</h2>' + gallery(other) : ""}
+      ${r ? `<details class="also"><summary>Also in ${r.file} (${windowsFor(r.id).length})</summary>
+        ${gallery(windowsFor(r.id), s.id)}</details>` : ""}`}
     <div class="columns">
       <div>${animals[entry.related] ? `<h3>Look again</h3><a href="#animal/${entry.related}">${animals[entry.related].title} →</a>` : ""}
         <p>${issue(id)}</p></div>
@@ -160,10 +163,12 @@ function details(id, selected) {
   };
 }
 
-function recordingDownload(r) {
+function fileType(r) {
   const type = r.file.split(".").pop().toLowerCase();
-  return `<a class="button" href="${r.url}">Recording ${type === "h5" ? "HDF5" : type.toUpperCase()} ↓ <small>${size(r.bytes)}</small></a>`;
+  return type === "h5" ? "HDF5" : type.toUpperCase();
 }
+const recordingDownload = r =>
+  `<a class="button" href="${r.url}">Recording ${fileType(r)} ↓ <small>${size(r.bytes)}</small></a>`;
 
 // The reading guide covers the zoo's own format. Other formats keep their
 // original documentation, which the dataset page links to.
@@ -176,7 +181,7 @@ function readingPage() {
   document.title = "Read a recording · Pupil Zoo";
   const example = recordings.eyelink_02;
   main.innerHTML = `<article class="reading">
-    <a href="#recordings">← Recordings</a>${window.readingGuide}</article>`;
+    <a href="#specimens">← Specimens</a>${window.readingGuide}</article>`;
   const article = main.querySelector(".reading");
   article.querySelector("h1").insertAdjacentHTML("afterend", `<div class="actions">
     ${example ? recordingDownload(example) : ""}
@@ -201,42 +206,40 @@ function readingPage() {
   }
 }
 
-function recordingLink(r) {
-  return `<a class="record" href="#recording/${r.id}"><strong>${r.title}</strong>
-    <span>${r.id} · ${duration(r.end)} · ${r.sampling_rate} Hz</span></a>`;
+// Recordings are the specimens' sources, listed by file under their dataset.
+function recordingRow(r) {
+  return `<div class="record"><a href="#recording/${r.id}"><strong>${r.file}</strong></a>
+    <span>${r.tracker} · ${duration(r.end - r.start)} · ${r.sampling_rate} Hz · ${windowsFor(r.id).length} specimens</span>
+    <a href="${r.url}">${fileType(r)} ↓</a></div>`;
 }
 
-function collection() {
-  const standalone = specimens.filter(s => !s.recording);
-  const count = specimens.filter(s => s.kind === "trace").length;
-  main.innerHTML = `${back}<h1>Recordings</h1>
-    <p class="label">${count} traces · ${specimens.length - count} image-only specimens · ${Object.keys(recordings).length} recordings</p>
-    ${Object.values(datasets).map(ds => `<p><a href="${ds.url}">${ds.title}</a> · ${ds.authors.join(", ")} · ${ds.license}<br>${ds.description}</p>`).join("")}
-    ${Object.values(recordings).some(r => r.format === "zoo-hdf5") ? '<p><a href="#reading">Read zoo HDF5 files in Python, MATLAB or R →</a></p>' : ""}
-    <div class="actions">${specimens.length ? download(catalog.bundle, "Specimens ZIP") : ""}<a class="button" href="data/catalog.json" download>Manifest &amp; checksums ↓</a>
-    ${Object.keys(recordings).length ? '<button id="all">Show all windows</button>' : ""}</div>
-    ${standalone.length ? section("<h2>Standalone specimens</h2>" + specimenList(standalone)) : ""}
-    ${Object.values(recordings).map(r => section(`
-      <div class="row">${recordingLink(r)}${recordingDownload(r)}</div>
-      <p>${r.tracker} · ${r.description} · ${readingLink(r)}</p>
-      <details><summary>${windowsFor(r.id).length} specimen windows</summary>${specimenList(windowsFor(r.id))}</details>`)).join("")}`;
-  main.querySelector("#all")?.addEventListener("click", e => {
-    const open = !!main.querySelector("details:not([open])");
-    main.querySelectorAll("details").forEach(d => d.open = open);
-    e.target.textContent = open ? "Collapse windows" : "Show all windows";
-  });
+function specimensPage() {
+  document.title = "Specimens · Pupil Zoo";
+  const groups = Object.entries(animals).map(([key, a]) => [key, a, specimens.filter(s => exampleOf(s, key))])
+    .filter(([, , items]) => items.length);
+  const unidentified = specimens.filter(s => !s.signature);
+  const sources = Object.values(recordings);
+  main.innerHTML = `${back}<h1>Specimens</h1>
+    <p class="label">${specimens.length} specimens · ${groups.length} artifacts</p>
+    ${groups.map(([key, a, items]) => `<div class="row group"><h2><a href="#animal/${key}">${a.title}</a></h2>
+      <span>${a.subtitle}</span></div>${gallery(items)}`).join("")}
+    ${unidentified.length ? `<div class="row group"><h2><a href="#unclassified">Unclassified</a></h2></div>${gallery(unidentified)}` : ""}
+    ${section(`<h2>Data &amp; sources</h2>
+      <div class="actions">${specimens.length ? download(catalog.bundle, "Specimens ZIP") : ""}
+        <a class="button" href="data/catalog.json" download>Manifest &amp; checksums ↓</a></div>
+      ${sources.some(r => r.format === "zoo-hdf5") ? '<p><a href="#reading">Read zoo HDF5 files in Python, MATLAB or R →</a></p>' : ""}
+      ${Object.values(datasets).map(ds => `<h3><a href="${ds.url}">${ds.title}</a></h3>
+        <p class="meta">${ds.authors.join(", ")} · ${ds.license}</p><p>${ds.description}</p>
+        <div class="records">${sources.filter(r => r.dataset === ds.id).map(recordingRow).join("")}</div>`).join("")}`)}`;
+  thumbnails(main);
 }
 
 function unclassified() {
   document.title = "Unclassified · Pupil Zoo";
   const unidentified = specimens.filter(s => !s.signature);
-  const questions = Object.entries(animals).filter(([, a]) => a.open_question);
   main.innerHTML = `${back}<h1>Unclassified</h1>
-    <p>Specimens without an identified artifact, and open questions about known ones.</p>
-    ${unidentified.length ? section("<h2>Unidentified specimens</h2>" + specimenList(unidentified)) : ""}
-    ${questions.map(([key, a]) => section(`
-      <p class="label">${a.title}</p><h2>${a.open_question}</h2>
-      <a href="#animal/${key}">Read the discussion →</a>
-      ${Object.values(recordings).filter(r => windowsFor(r.id).some(s => exampleOf(s,key))).map(recordingLink).join("")}
-      <p>${issue(key)}</p>`)).join("")}`;
+    <p>Specimens that are not assigned to an artifact yet, such as new submissions. Recognise one? ${issue("")}</p>
+    ${unidentified.length ? gallery(unidentified)
+      : section("<p>Nothing is waiting right now. New sightings appear here until a keeper assigns them.</p>")}`;
+  thumbnails(main);
 }

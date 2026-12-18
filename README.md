@@ -61,7 +61,7 @@ files cached, the tests also compare every excerpt and timeline to its parent.
 
 ## Data credit
 
-Each dataset names its authors, license and DOI on the Recordings page.
+Each dataset names its authors, license and DOI under "Data & sources" on the Specimens page.
 The zoo's own recordings are by Matthias Mittner, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and citable as
 [DOI 10.6084/m9.figshare.35397454](https://doi.org/10.6084/m9.figshare.35397454).
