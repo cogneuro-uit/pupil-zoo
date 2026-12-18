@@ -1,7 +1,8 @@
 # Pupil Zoo recordings
 
 These files belong to the Pupil Zoo, a visual field guide to artifacts in
-pupillometry data. The Pupil Zoo website shows each recording with its
+pupillometry data. The Pupil Zoo website,
+<https://cogneuro-uit.github.io/pupil-zoo/>, shows each recording with its
 specimens and explains how to open the files in Python, MATLAB and R.
 
 Each `.h5` file is a zoo HDF5 recording. The group `samples` holds
