@@ -202,7 +202,7 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .example .panel:has(#plot) {padding:12px 14px;margin:0}
 .article + h2 {margin-top:44px}
 .example .chips button {padding:3px 12px;font-size:15px}
-.example #plot {height:220px;margin:4px 0 0}
+.example #plot {height:300px;margin:4px 0 0}
 .example img {width:100%;border-radius:12px}
 .example figcaption {font-size:15px;margin-top:8px}
-@media(min-width:900px){.intro {grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+@media(min-width:900px){.intro {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
