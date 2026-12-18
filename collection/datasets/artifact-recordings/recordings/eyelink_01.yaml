@@ -6,7 +6,6 @@ id: eyelink_01
 format: zoo-hdf5
 file: eyelink_01.h5
 source_sha256: d4b43ed814cdcad93ad104ac92f2ceedafce1f496fdeeffcd9aa1437811cf359
-title: Isolated blinks
 scope: excerpt
 measure: Pupil area (a.u.)
 eyes:

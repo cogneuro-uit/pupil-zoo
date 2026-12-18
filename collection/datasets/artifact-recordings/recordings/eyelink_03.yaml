@@ -6,7 +6,6 @@ id: eyelink_03
 format: zoo-hdf5
 file: eyelink_03.h5
 source_sha256: 5482db097ca203e260c043dad1f51f29cd2224f91120e4ee3c9656bd230149ce
-title: Comb bursts in the right eye
 scope: excerpt
 measure: Pupil area (a.u.)
 eyes:

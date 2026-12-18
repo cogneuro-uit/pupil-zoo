@@ -8,7 +8,6 @@ aliases:
 - drifting eye ratio
 eye: ratio
 related: slow-blink
-open_question: Why does the larger pupil switch sides?
 prefix: ERD
 ---
 

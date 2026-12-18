@@ -6,7 +6,6 @@ id: eyelink_02
 format: zoo-hdf5
 file: eyelink_02.h5
 source_sha256: 7f7e6ec6ec685b7a164d25e2a736562a406b28783aba70e9e6d12cdff50c2935
-title: Frequent slow recoveries
 scope: excerpt
 measure: Pupil area (a.u.)
 eyes:

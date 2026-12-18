@@ -6,7 +6,6 @@ id: eyelink_06
 format: zoo-hdf5
 file: eyelink_06.h5
 source_sha256: a84636a77356768cd9b0ee04f70cc058f915e0a9b20518617faa33b67622745b
-title: Two quick reversals
 scope: excerpt
 measure: Pupil area (a.u.)
 eyes:

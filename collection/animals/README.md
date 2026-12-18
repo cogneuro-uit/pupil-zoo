@@ -13,7 +13,6 @@ prefix: SB                              # specimen IDs such as SB-001
 aliases: [slow reopening]               # found by the search
 eye: left                               # default plot view: left, right, both or ratio
 related: blink                          # suggested lookalike
-open_question: Why ...?                 # optional teaser on the Unclassified page
 ---
 ```
 
