@@ -79,14 +79,15 @@ function animalPage(key) {
   const s = examples.length && featured(examples);
   document.title = entry.title + " · Pupil Zoo";
   main.innerHTML = `${back}<h1>${entry.title}</h1><p class="label">${entry.subtitle}</p>
-    <div class="article">${article(key).intro}</div>
-    ${s ? `<div class="row"><h2>Example · ${s.id}</h2><a href="#specimen/${s.id}">Open specimen →</a></div>
-      ${s.kind === "trace" ? plotPanel(s, s) : figureGallery(s)}` : ""}
+    <div class="intro"><div class="article">${article(key).intro}</div>
+      ${s ? `<figure class="example">${s.kind === "trace" ? plotPanel(s, s, false, true) : preview(s, s.id)}
+        <figcaption><a href="#specimen/${s.id}">${s.id} · ${s.kind === "trace" ? "open for overlays and signals" : "open the specimen"} →</a></figcaption>
+      </figure>` : ""}</div>
+    <article class="article">${article(key).body}</article>
     <h2>Specimens</h2>${examples.length ? gallery(examples, s?.id) : "<p>No specimens yet.</p>"}
     ${comparisons.length ? "<h3>Comparisons</h3>" + gallery(comparisons) : ""}
-    <article class="article">${article(key).body}
-      ${animals[entry.related] ? `<p><strong>Look again:</strong> <a href="#animal/${entry.related}">${animals[entry.related].title} →</a></p>` : ""}
-      <p>${issue(key)}</p></article>`;
+    ${animals[entry.related] ? `<p><strong>Look again:</strong> <a href="#animal/${entry.related}">${animals[entry.related].title} →</a></p>` : ""}
+    <p>${issue(key)}</p>`;
   if (s?.kind === "trace") connectPlot(s, s);
   thumbnails(main);
 }

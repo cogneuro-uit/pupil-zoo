@@ -107,9 +107,10 @@ function guide() {
   update();
 }
 
-function plotPanel(item, highlight, overview) {
+// The compact panel keeps the eye choice only; the specimen page has the rest.
+function plotPanel(item, highlight, overview, compact) {
   const entry = animalFor(highlight);
-  const overlays = overview ? [] : Object.entries(item.overlays);
+  const overlays = overview || compact ? [] : Object.entries(item.overlays);
   const eyes = {};
   if (item.eyes.includes("left")) eyes.left = "Left";
   if (item.eyes.includes("right")) eyes.right = "Right";
@@ -117,13 +118,13 @@ function plotPanel(item, highlight, overview) {
   if (entry.eye === "ratio" && eyes.both) eyes.ratio = "L / R";
   return section(`<div class="row">
     <div class="chips" id="eyes">${Object.entries(eyes).map(([k,v]) => chip(k,v,k===preferredEye(entry,item))).join("")}</div>
-    <button id="reset">Reset zoom</button></div>
-    ${!overview && Object.keys(item.channels || {}).length ? `<div class="chips" id="channels"><strong>Signals</strong>
+    ${compact ? "" : '<button id="reset">Reset zoom</button>'}</div>
+    ${!overview && !compact && Object.keys(item.channels || {}).length ? `<div class="chips" id="channels"><strong>Signals</strong>
       ${Object.entries(item.channels).map(([k, c]) => chip(k, c.label, true)).join("")}</div>` : ""}
     <div id="plot" role="region" aria-label="Pupil measurements over time"></div>
-    ${eyes.ratio ? '<p class="caption ratio-note">Above 1, the left pupil measures larger. Below 1, the right measures larger.</p>' : ""}
+    ${compact ? "" : `${eyes.ratio ? '<p class="caption ratio-note">Above 1, the left pupil measures larger. Below 1, the right measures larger.</p>' : ""}
     <p class="caption">${overview ? "Median per time bin. Shading shows the min–max range in area views. Orange marks the selected window." :
-    "Orange marks the catalog window. Gaps are missing or masked samples."} Drag to zoom. Click a legend entry to hide its line.</p>
+    "Orange marks the catalog window. Gaps are missing or masked samples."} Drag to zoom. Click a legend entry to hide its line.</p>`}
     ${overlays.length ? `<div class="overlays"><h3>Overlays</h3>${overlays.map(([key, o], i) => `
       <div class="overlay">
         <label><input type="checkbox" value="${key}"><span class="swatch" style="background:${overlayColor(i)}"></span><strong>${o.label}</strong></label>
@@ -152,7 +153,8 @@ function connectPlot(item, highlight) {
     b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
     render();
   });
-  main.querySelector("#reset").onclick = () => Plotly.relayout(el, {"xaxis.autorange":true, "yaxis.autorange":true});
+  const reset = main.querySelector("#reset");
+  if (reset) reset.onclick = () => Plotly.relayout(el, {"xaxis.autorange":true, "yaxis.autorange":true});
   render();
 }
 
