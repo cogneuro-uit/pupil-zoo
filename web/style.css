@@ -206,3 +206,7 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .example img {width:100%;border-radius:12px}
 .example figcaption {font-size:15px;margin-top:8px}
 @media(min-width:900px){.intro {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.resources {margin:34px 0 10px}
+.resource:hover {transform:none;box-shadow:0 5px #d8d1b7}
+.resource h3 {margin:6px 0}
+.resource p {font-size:16px}

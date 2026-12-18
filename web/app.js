@@ -8,7 +8,6 @@ const download = (item, title, main) => main
   ? `<a class="ticket" href="data/${item.file}" download>${title} <small>${size(item.bytes)}</small><span>↓</span></a>`
   : `<a class="button" href="data/${item.file}" download>${title} ↓ <small>${size(item.bytes)}</small></a>`;
 const back = '<a href="#guide">← Field guide</a>';
-const repository = "https://github.com/cogneuro-uit/pupil-zoo";
 const chip = (key, label, selected) => `<button data-key="${key}" aria-pressed="${selected}">${label}</button>`;
 const issue = id => `<a href="#report/${id}">Report a sighting →</a>`;
 
@@ -162,7 +161,7 @@ function connectPlot(item, highlight) {
 function report(id) {
   const ref = byId(id) || Object.hasOwn(recordings, id) || Object.hasOwn(animals,id) ? id : "";
   main.innerHTML = `${back}<h1>Report a sighting</h1>
-    <p>Bring a screenshot from your own software, a trace, or both. This form saves a draft locally. You can also attach your image directly in a <a href="${repository}/issues/new?template=sighting.yml" target="_blank" rel="noopener">GitHub sighting issue ↗</a>.</p>
+    <p>Bring a screenshot from your own software, a trace, or both. This form saves a draft locally. You can also attach your image directly in a <a href="${catalog.repository}/issues/new?template=sighting.yml" target="_blank" rel="noopener">GitHub sighting issue ↗</a>.</p>
     <form class="panel">
       <label>Animal, specimen or recording<input name="ref" value="${ref}" placeholder="Optional ID"></label>
       <label>Tracker and setup<input name="tracker" placeholder="Model, sampling rate, task"></label>
@@ -174,7 +173,7 @@ function report(id) {
       <label>Possible explanation or public reference<textarea name="evidence" rows="3"></textarea></label>
       <p>GitHub issues are public. Check the image, filename and metadata for identifiers and share only cleared material.</p>
       <div class="actions"><button type="submit" class="button">Download sighting ↓</button>
-        <a class="button" href="${repository}/issues/new?template=sighting.yml" target="_blank" rel="noopener">Open a GitHub issue ↗</a></div>
+        <a class="button" href="${catalog.repository}/issues/new?template=sighting.yml" target="_blank" rel="noopener">Open a GitHub issue ↗</a></div>
     </form>`;
   const form = main.querySelector("form");
   const preview = form.querySelector("#preview");
