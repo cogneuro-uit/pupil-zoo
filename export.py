@@ -1,7 +1,6 @@
 """Compile the local Pupil Zoo collection, including an offline file:// edition."""
 
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import re
@@ -18,7 +17,8 @@ from PIL import Image
 from plotly.offline import get_plotlyjs
 import yaml
 
-ROOT = Path(__file__).resolve().parent
+from tools.registry import ROOT, datasets, entries, metadata
+
 EYES = ("left", "right")
 SPECIMEN = Draft202012Validator(json.loads((ROOT / "schemas/specimen.json").read_text()))
 
@@ -26,35 +26,6 @@ SPECIMEN = Draft202012Validator(json.loads((ROOT / "schemas/specimen.json").read
 def save_script(path, target, value):
     payload = json.dumps(value, allow_nan=False, separators=(",", ":"))
     path.write_text(f"{target} = {payload};\n")
-
-
-def metadata(path):
-    with path.open("rb") as stream:
-        sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
-    return dict(file=path.name, bytes=path.stat().st_size, sha256=sha256)
-
-
-def record(path):
-    text = path.read_text().strip()
-    if not text.startswith("---\n"):
-        raise ValueError(f"Missing front matter in {path}")
-    header, body = (text[4:] + "\n").split("\n---\n", 1)
-    fields = yaml.safe_load(header)
-    expected = path.parent.name if path.name == "index.md" else path.stem
-    if fields["id"] != expected or not re.fullmatch("[A-Za-z0-9_-]+", expected):
-        raise ValueError(f"Invalid or inconsistent ID in {path}")
-    return fields, body.strip()
-
-
-def entries(roots, pattern):
-    seen = set()
-    for root in roots:
-        for path in sorted(root.glob(pattern)):
-            fields, body = record(path)
-            if fields["id"] in seen:
-                raise ValueError(f"Duplicate ID at {path}")
-            seen.add(fields["id"])
-            yield path, fields, body
 
 
 def columns(data):
@@ -99,36 +70,35 @@ def check_frame(frame, name):
     return eyes
 
 
-def load_recordings(roots, store, out, catalog):
-    frames = {}
-    for path, ds, body in entries(roots, "datasets/*/index.md"):
-        if path.is_relative_to(roots[0]) and ds["access"] != "public":
-            raise ValueError(f"Move private material to data/private: {path}")
-        if not ds["url"].startswith("https://"):
-            raise ValueError(f"Expected HTTPS dataset link in {path}")
-        catalog["datasets"][ds["id"]] = dict(ds, description=body)
-        for source in sorted(path.parent.glob("recordings/*.yaml")):
-            r = yaml.safe_load(source.read_text())
+def load_recordings(collection, out, catalog):
+    """Load curated previews. Builds never require the recording cache."""
+    for folder, ds in datasets(collection):
+        catalog["datasets"][ds["id"]] = ds
+        for path in sorted(folder.glob("recordings/*.yaml")):
+            r = yaml.safe_load(path.read_text())
             rid = r["id"]
-            if not re.fullmatch("[a-z][a-z0-9_-]*", rid) or rid in ("catalog", *frames):
-                raise ValueError(f"Invalid or duplicate recording ID in {source}")
-            filename = rid + ".h5"
-            if source.stem != rid or r["file"] != filename:
-                raise ValueError(f"Filename mismatch for {rid}")
-            file = store / ds["id"] / filename
-            info = metadata(file)
-            if info["sha256"] != r["sha256"]:
-                raise ValueError(f"Checksum mismatch for {file}")
-            with h5py.File(file) as h5:
-                frame = pd.DataFrame({name: values[:] for name, values in h5["samples"].items()})
-            eyes = check_frame(frame, rid)
-            frames[rid] = frame
-            shutil.copyfile(file, out / filename)
-            save_script(out / f"{rid}.js", f"window.traces['{rid}']", overview(frame))
-            r.update(info, dataset=ds["id"], eyes=eyes, start=float(frame.time_ms.iloc[0]),
-                     end=float(frame.time_ms.iloc[-1]), samples=len(frame))
+            if (not re.fullmatch("[a-z][a-z0-9_-]*", rid) or rid == "catalog"
+                    or rid in catalog["recordings"] or rid != path.stem):
+                raise ValueError(f"Invalid or duplicate recording ID in {path}")
+            asset = ds["source"]["files"][r["file"]]
+            preview = json.loads(path.with_suffix(".json").read_text())
+            times = np.asarray(preview["time"])
+            if (not len(times) or not np.all(np.diff(times) > 0)
+                    or times[0] < r["start"] or times[-1] > r["end"]
+                    or not all(len(v) == len(times) for v in preview.values())
+                    or not set(r["eyes"]).issubset(preview)):
+                raise ValueError(f"Invalid timeline for {rid}")
+            save_script(out / f"{rid}.js", f"window.traces['{rid}']", preview)
+            r.update(asset, dataset=ds["id"])
             catalog["recordings"][rid] = r
-    return frames
+
+
+def read_recording(file):
+    """Read an already verified standard HDF5 recording for curation and tests."""
+    with h5py.File(file) as h5:
+        frame = pd.DataFrame({name: values[:] for name, values in h5["samples"].items()})
+    check_frame(frame, file.name)
+    return frame
 
 
 def figures(folder, item, out):
@@ -149,38 +119,33 @@ def read_csv(path):
     return pd.read_csv(path, float_precision="round_trip")
 
 
-def export_samples(folder, item, frames, catalog, out):
+def export_samples(folder, item, catalog, out):
     sid = item["id"]
     src = item.get("source")
-    standalone = folder / "samples.csv"
+    samples = folder / "samples.csv"
+    if not samples.exists():
+        if src or not item["views"]:
+            raise ValueError(f"{sid}: supply a CSV snippet or an image")
+        item["kind"] = "image"
+        return
+    frame = read_csv(samples)
+    eyes = check_frame(frame, sid)
     if src:
-        if standalone.exists():
-            raise ValueError(f"{sid}: choose one source of measurements")
         dataset, rid = src["recording"].split("/")
         r = catalog["recordings"][rid]
         if r["dataset"] != dataset:
             raise ValueError(f"Dataset mismatch in {sid}")
-        parent = frames[rid]
         stop = r["end"] + 1000 / r["sampling_rate"]
         start, end = src.get("window_ms", [r["start"], stop])
-        if not 0 <= start < end <= stop:
-            raise ValueError(f"Window outside {rid}: {start}, {end}")
         pad = src.get("context_ms", 0)
-        first, last = parent.time_ms.searchsorted([start - pad, end + pad])
-        frame = parent.iloc[first:last]
+        if not 0 <= start < end <= stop or not frame.time_ms.between(
+                start - pad, end + pad, inclusive="left").all():
+            raise ValueError(f"Window outside source bounds for {sid}")
         item.update(recording=rid, start=start, end=end, pad=pad, measure=r["measure"])
-    elif standalone.exists():
-        frame = read_csv(standalone)
+    else:
         if not item.get("measure") or not item.get("license"):
             raise ValueError(f"{sid}: specify CSV measure and license")
         item.update(start=float(frame.time_ms.iloc[0]), end=float(frame.time_ms.iloc[-1]), pad=0)
-    elif item["views"]:
-        item["kind"] = "image"
-        return
-    else:
-        raise ValueError(f"{sid}: supply a recording, CSV or image")
-
-    eyes = check_frame(frame, sid)
     csv = out / f"{sid}.csv"
     ordered = ["time_ms", *(f"{prefix}_{e}" for e in eyes for prefix in ("pupil", "valid"))]
     frame.to_csv(csv, index=False, columns=ordered)
@@ -202,24 +167,30 @@ def export_samples(folder, item, frames, catalog, out):
                 missing=any(frame[f"valid_{e}"].eq(0).any() for e in eyes))
 
 
-def compile_collection(root, out, public=False):
-    roots = [root / "collection"]
-    if not public:
-        roots.append(root / "data/private")
+def compile_collection(root, out):
+    collection = root / "collection"
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         raise ValueError(f"Use an empty output directory: {out}")
-    for base in roots:
-        if base.is_symlink() or any(p.is_symlink() for p in base.rglob("*")):
-            raise ValueError(f"Use regular files in {base}")
+    if collection.is_symlink() or any(p.is_symlink() for p in collection.rglob("*")):
+        raise ValueError(f"Use regular files in {collection}")
     animals = {a["id"]: dict(a, description=body)
-               for _, a, body in entries(roots, "animals/*/index.md")}
-    methods = {m["id"]: dict(m, settings=body) for _, m, body in entries(roots, "methods/*.md")}
-    catalog = dict(schema_version=1, edition="public" if public else "local", animals=animals,
-                   methods=methods, datasets={}, recordings={}, specimens=[])
-    frames = load_recordings(roots, root / "data/recordings", out, catalog)
-    for path, item, body in entries(roots, "specimens/*/index.md"):
+               for _, a, body in entries(collection, "animals/*/index.md")}
+    methods = {m["id"]: dict(m, settings=body)
+               for _, m, body in entries(collection, "methods/*.md")}
+    prefixes = {a["prefix"] for a in animals.values()}
+    if len(prefixes) != len(animals) or "U" in prefixes:
+        raise ValueError("Each animal needs a unique prefix other than U")
+    catalog = dict(schema_version=2, animals=animals, methods=methods,
+                   datasets={}, recordings={}, specimens=[])
+    load_recordings(collection, out, catalog)
+    seen = set()
+    for path, item, body in entries(collection, "specimens/*/index.md"):
         SPECIMEN.validate(item)
+        names = {item["id"], *item.get("aliases", [])}
+        if seen.intersection(names) or item["id"].split("-")[0] not in prefixes | {"U"}:
+            raise ValueError(f"Duplicate ID or unknown prefix at {path}")
+        seen.update(names)
         for label in item["animals"]:
             if label["id"] not in animals:
                 raise ValueError(f"Unknown animal in {path}")
@@ -228,21 +199,17 @@ def compile_collection(root, out, public=False):
                     signature=examples[0] if examples else None,
                     control=any(a["role"] == "comparison" for a in item["animals"]))
         figures(path.parent, item, out)
-        export_samples(path.parent, item, frames, catalog, out)
-        if path.is_relative_to(roots[0]) and item["recording"]:
-            parent = catalog["recordings"][item["recording"]]
-            if catalog["datasets"][parent["dataset"]]["access"] != "public":
-                raise ValueError(f"Public specimen references a private dataset: {path}")
+        export_samples(path.parent, item, catalog, out)
         catalog["specimens"].append(item)
     used = {item["recording"] for item in catalog["specimens"]}
-    if unused := frames.keys() - used:
+    if unused := catalog["recordings"].keys() - used:
         raise ValueError(f"Recordings without specimens: {sorted(unused)}")
     manifest = out / "catalog.json"
     manifest.write_text(json.dumps(catalog, indent=2, allow_nan=False) + "\n")
     bundle = out / "pupil-zoo.zip"
     with ZipFile(bundle, "w", compression=ZIP_DEFLATED) as archive:
         for file in sorted(out.iterdir()):
-            if file.suffix in {".json", ".csv", ".h5", ".png", ".jpg"}:
+            if file.suffix in {".json", ".csv", ".png", ".jpg"}:
                 archive.write(file, file.name)
     catalog["bundle"] = metadata(bundle)
     save_script(out / "catalog.js", "window.catalog", catalog)
@@ -251,7 +218,7 @@ def compile_collection(root, out, public=False):
 
 def build():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--public", action="store_true", help="Only use cleared records from collection/")
+    parser.add_argument("--public", action="store_true", help="Write the same site to _public/")
     parser.add_argument("--web-only", action="store_true", help="Reuse local generated data")
     args = parser.parse_args()
     target = ROOT / ("_public" if args.public else "_site")
@@ -262,13 +229,22 @@ def build():
         if args.web_only:
             shutil.copytree(target / "data", site / "data")
         else:
-            catalog = compile_collection(ROOT, site / "data", args.public)
+            catalog = compile_collection(ROOT, site / "data")
             print(f"{len(catalog['specimens'])} specimens, {len(catalog['recordings'])} recordings")
         (site / "plotly.js").write_text(get_plotlyjs())
         subprocess.run(["quarto", "render", "web/index.qmd", "--quiet"], cwd=ROOT, check=True)
         for pattern in ("index.html", "*.js", "*.css", "*.svg"):
             for path in (ROOT / "web").glob(pattern):
                 shutil.copyfile(path, site / path.name)
+        # Embed the original vector art so each visit can animate the eyes again.
+        page = site / "index.html"
+        mascot = (ROOT / "web/tarsier.svg").read_text()
+        page.write_text(page.read_text().replace('<section class="gate">',
+                                                 '<section class="gate">' + mascot))
+        guide = subprocess.check_output(
+            ["quarto", "pandoc", "docs/recordings.md", "-t", "html", "--no-highlight"],
+            cwd=ROOT, text=True)
+        save_script(site / "reading.js", "window.readingGuide", guide)
         old = Path(tmp) / "old"
         if target.exists():
             if not (target / "data/catalog.js").is_file():

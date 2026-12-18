@@ -1,18 +1,22 @@
-# Pupil Zoo catalog v1
+# Pupil Zoo catalog v2
 
 A client reads `data/catalog.json` relative to the website, or `catalog.json`
 at the root of the downloaded collection ZIP. Resolve file names relative to
 the manifest. Both representations use the same UTF-8 JSON. Check
-`schema_version` before reading. Version 1 clients can ignore additional fields.
+`schema_version` before reading. Version 2 clients can ignore additional fields.
 
 | Field | Meaning |
 |---|---|
-| `edition` | `local` can include private material. `public` uses reviewed collection records. |
 | `animals` | Dictionary keyed by permanent ID, with title, subtitle, aliases, description and field notes. |
 | `methods` | Dictionary keyed by method ID, including software, revision and settings. |
-| `datasets` | Dictionary of source identifiers, URLs, descriptions and access conditions. |
-| `recordings` | Dictionary keyed by recording ID. Includes dataset ID, measurement units, processing notes, sampling rate in Hz and HDF5 asset details. |
+| `datasets` | Citation, ownership, license and source manifest with version and file locations. |
+| `recordings` | Dictionary keyed by recording ID. Includes dataset ID, measurement units, processing notes, sampling rate in Hz and remote file details. |
 | `specimens` | Array of observations with stable `id`, `animals`, `kind`, `recording` (nullable), `views` and `results`. |
+
+Version 2 separates local specimens from remote recordings. Resolve recording
+assets via their absolute `url`. Only the specimen assets are in the ZIP.
+Animal-specific accession numbers such as `SB-001` replace the original
+identifiers. Accept entries from `aliases` when resolving existing links.
 
 Use `animals[].id` and `animals[].role` for label queries. The first positive
 label is also available as `signature`. Comparisons may be positive for one
