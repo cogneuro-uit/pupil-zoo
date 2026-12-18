@@ -7,13 +7,25 @@ aliases:
 - isolated blink
 eye: both
 related: slow-blink
-cause: An eyelid crossing the pupil can shrink the visible area before tracking stops. Simultaneous
-  gaps support a blink interpretation. Check a blink channel or eye video when available.
-method: Inspect the samples at both edges before interpolating. Bridging only missing samples
-  can leave the low measurements on either side in the signal.
-note: The highlighted interval is the curator’s viewing window. The actual loss of tracking
-  is shorter.
 prefix: B
 ---
 
 Look for the flanks. The measured area falls sharply as the lid closes, disappears briefly and rises sharply as the eye reopens. A gap alone is insufficient to identify a blink.
+
+## Possible origins
+
+An eyelid crossing the pupil can shrink the visible area before tracking stops. Simultaneous gaps support a blink interpretation. Check a blink channel or eye video when available.
+
+## Consequences
+
+Low samples left at the edges of a bridged blink pull averages down. In a baseline window they distort every later value of the trial [@mathot2018].
+
+## Approaches
+
+Inspect the samples at both edges before interpolating. Bridging only missing samples can leave the low measurements on either side in the signal.
+
+Published preprocessing guidelines describe how to mark samples around blinks and bridge the gaps [@kret2019; @mathot2018]. Residual blink distortions in a baseline period bias divisive baseline correction more strongly than subtractive correction [@mathot2018].
+
+## Keeper’s notes
+
+The highlighted interval is the curator’s viewing window. The actual loss of tracking is shorter.
