@@ -1,6 +1,7 @@
 # Pupil Zoo
 
-A visual field guide to pupillometry artifacts. Start with a
+A visual field guide to pupillometry artifacts, online at
+<https://cogneuro-uit.github.io/pupil-zoo/>. Start with a
 [Blink](collection/animals/blink/index.md), [Slow blink](collection/animals/slow-blink/index.md),
 [Comb](collection/animals/comb/index.md) or [Eye-ratio drift](collection/animals/eye-ratio-drift/index.md).
 
@@ -66,3 +67,8 @@ The zoo's own recordings are by Matthias Mittner, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and citable as
 [DOI 10.6084/m9.figshare.35397454](https://doi.org/10.6084/m9.figshare.35397454).
 Other contributions carry their own credits and reuse terms.
+
+## License
+
+Code: [MIT](LICENSE). Articles, specimens and documentation:
+[CC BY 4.0](LICENSE-content.md), unless a contribution states its own terms.
