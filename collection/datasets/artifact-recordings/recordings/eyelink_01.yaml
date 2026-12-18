@@ -1,0 +1,16 @@
+tracker: EyeLink (desktop mount)
+sampling_rate: 1000.0
+description: n-back task (black screen, bright room), both eyes; 3.5 min of a session with many
+  blinks
+id: eyelink_01
+file: eyelink_01.h5
+source_sha256: d4b43ed814cdcad93ad104ac92f2ceedafce1f496fdeeffcd9aa1437811cf359
+title: Isolated blinks
+scope: excerpt
+measure: Pupil area (a.u.)
+eyes:
+- left
+- right
+start: 0.0
+end: 208000.0
+samples: 208001

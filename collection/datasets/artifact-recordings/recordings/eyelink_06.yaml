@@ -1,0 +1,16 @@
+tracker: EyeLink Portable Duo
+sampling_rate: 100.0
+description: attention task, both eyes; the first 7 min of a session in which the larger eye
+  switches twice; downsampled, bad samples masked
+id: eyelink_06
+file: eyelink_06.h5
+source_sha256: a84636a77356768cd9b0ee04f70cc058f915e0a9b20518617faa33b67622745b
+title: Two quick reversals
+scope: excerpt
+measure: Pupil area (a.u.)
+eyes:
+- left
+- right
+start: 4.5
+end: 398494.5
+samples: 39850

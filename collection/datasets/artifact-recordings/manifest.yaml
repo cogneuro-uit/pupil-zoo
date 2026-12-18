@@ -1,0 +1,44 @@
+provider: figshare
+article: 35397454
+version: 1
+files:
+  README.md:
+    file_id: 72773233
+    bytes: 4048
+    sha256: 27e9d9fcb8c60b963da5e769ab67d33220b7401520d4e3d9e56ab141e6545895
+  SHA256SUMS:
+    file_id: 72773305
+    bytes: 714
+    sha256: b6e3ae17a19c262885f963c774e4a7eec30a6d9269796cba0e355b360112cadd
+  eyelink_01.h5:
+    file_id: 72773311
+    bytes: 778779
+    sha256: 43add28c39cfbb6fc6cdbf1d14e37811e88fdf72f5a7b35f7b5b08197b52b61f
+  eyelink_02.h5:
+    file_id: 72773314
+    bytes: 1205221
+    sha256: 59d09d92ebd0cd6c75022e8dfee3810ecbbd9ed5b8fbeb93ed06e027e1f50aa9
+  eyelink_03.h5:
+    file_id: 72773317
+    bytes: 877041
+    sha256: 34b3910aa7d645d1ce047c27dda8c2ee9cd09e1dbd409c8efe551c9155bdb802
+  eyelink_04.h5:
+    file_id: 72773320
+    bytes: 1368557
+    sha256: 22491f3a2516bebc4d3cb1eff3bdf0cfc9fe364d23675342a8c6937cb303692b
+  eyelink_05.h5:
+    file_id: 72773323
+    bytes: 976137
+    sha256: 07de36c7d745811514d1d6b66f922fe5a2ea63b2bd13517b6458565b21cd7891
+  eyelink_06.h5:
+    file_id: 72773329
+    bytes: 259803
+    sha256: 905bb2902a58df1493b45f7f85c3a3c03af70bb027240ba90d1d17f27c1fdfe0
+  eyelink_09.h5:
+    file_id: 72773332
+    bytes: 1458679
+    sha256: 7ce7ac88593b5068e66bab42763e838c3e7a6301d1b609a2553b055d5172f6fc
+  windows.csv:
+    file_id: 72773335
+    bytes: 1637
+    sha256: 2e2ce08ab8246ddc82de757887a0ae2a8360ac8812d559e609b0cf4e2410b255

@@ -5,7 +5,8 @@
   "required": ["id", "animals"],
   "additionalProperties": false,
   "properties": {
-    "id": {"type": "string", "pattern": "^PZ[0-9]{4,}$"},
+    "id": {"type": "string", "pattern": "^[A-Z]+-[0-9]{3,}$"},
+    "aliases": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Z0-9-]+$"}},
     "animals": {
       "type": "array",
       "items": {
