@@ -4,8 +4,8 @@ A visual field guide to pupillometry artifacts. Start with a
 [Blink](collection/animals/blink/index.md), [Slow blink](collection/animals/slow-blink/index.md),
 [Comb](collection/animals/comb/index.md) or [Eye-ratio drift](collection/animals/eye-ratio-drift/index.md).
 
-The [Figshare release](https://doi.org/10.6084/m9.figshare.35397454.v1)
-contains seven binocular EyeLink recordings and a table of 27 viewing windows.
+The zoo's own recordings are stored in a
+[Figshare dataset](https://doi.org/10.6084/m9.figshare.35397454).
 See [How to open a recording](docs/recordings.md) for beginner examples
 in Python, MATLAB and R.
 
@@ -62,8 +62,8 @@ files cached, the tests also compare every excerpt and timeline to its parent.
 
 ## Data credit
 
-Matthias Mittner. *Pupil Zoo: binocular pupillometry recordings of blinks,
-slow blinks, comb artifacts and eye-ratio drift*. Figshare, version 1.
-[DOI 10.6084/m9.figshare.35397454.v1](https://doi.org/10.6084/m9.figshare.35397454.v1).
-The deposited data are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Each dataset names its authors, license and DOI on the Recordings page.
+The zoo's own recordings are by Matthias Mittner, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and citable as
+[DOI 10.6084/m9.figshare.35397454](https://doi.org/10.6084/m9.figshare.35397454).
 Other contributions carry their own credits and reuse terms.

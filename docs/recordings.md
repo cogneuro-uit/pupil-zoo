@@ -1,9 +1,9 @@
 # How to open a Pupil Zoo recording
 
-Every recording released by the Pupil Zoo uses the same simple HDF5
+Every recording published by the Pupil Zoo uses the same simple HDF5
 layout, whatever tracker produced it. The same few lines of code therefore
 open any of them. The examples use **eyelink_02.h5** from the
-[first Pupil Zoo release](https://doi.org/10.6084/m9.figshare.35397454).
+[first Pupil Zoo dataset](https://doi.org/10.6084/m9.figshare.35397454).
 Download it and put it in the folder where you run your code. For another
 recording, change the file name and the time window. You only need one of
 the three languages.
@@ -102,11 +102,10 @@ plot(seconds[window], pupil[window], type = "l",
 
 For the right eye change both `pupil_left` and `valid_left` to their
 right-eye equivalents. To see the entire recording, plot all of the times
-and values without selecting a window. Each release lists its recordings
-and the time windows of its specimens at the end of its README. The
-Pupil Zoo field guide shows every specimen in context.
+and values without selecting a window. The Pupil Zoo website lists every
+recording with the time windows of its specimens.
 
 ## Credit
 
-Each release names its authors, license and citation at the end of its
-README and on its archive page. Please cite the release you used.
+The website and the archive page of each dataset name its authors,
+license and DOI. Please cite the dataset you used.
