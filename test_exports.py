@@ -71,7 +71,7 @@ class TestCollection(unittest.TestCase):
                 continue
             count += 1
             self.assertTrue(matches(file, r))
-            frame = read_recording(file, r["format"])
+            frame = read_recording(file, r["format"], r.get("channels", {}))
             self.assertEqual(len(frame), r["samples"])
             self.assertEqual(overview(frame), read_plot(key))
             for s in self.specimens:

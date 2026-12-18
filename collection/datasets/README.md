@@ -66,7 +66,8 @@ Include the first and last sample times in milliseconds, rate in Hz, units,
 eye channels and prior processing. Mark a complete session as `session`
 and a partial recording as `excerpt`.
 
-Name the file `format`. Zoo releases use `zoo-hdf5`, described in
+Declare additional sample columns under `channels` as for
+[specimens](../specimens/README.md#other-signals-and-events). Name the file `format`. Zoo releases use `zoo-hdf5`, described in
 [How to open a recording](../../docs/recordings.md). Third-party files keep
 their original format. Each format needs a reader in `READERS` in
 [export.py](../../export.py) that returns the columns of the

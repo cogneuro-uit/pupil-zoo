@@ -22,6 +22,9 @@ column belongs to the first sample, and so on.
   means use the sample. A 0 means leave a gap, even if the pupil column
   still contains a number.
 
+Some recordings contain further columns in `samples`, such as gaze position
+or luminance. Each has the same length as `time_ms`.
+
 Trackers measure pupil size differently. Some report an area in their own
 units, others a diameter in millimeters. The file says which in its
 **pupil_measure** attribute. Further attributes name the `tracker`, the

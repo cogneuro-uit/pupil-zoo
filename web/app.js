@@ -124,6 +124,8 @@ function plotPanel(item, highlight, overview) {
   return section(`<div class="row">
     <div class="chips" id="eyes">${Object.entries(eyes).map(([k,v]) => chip(k,v,k===preferredEye(entry,item))).join("")}</div>
     <button id="reset">Reset zoom</button></div>
+    ${!overview && Object.keys(item.channels || {}).length ? `<div class="chips" id="channels"><strong>Signals</strong>
+      ${Object.entries(item.channels).map(([k, c]) => chip(k, c.label, true)).join("")}</div>` : ""}
     <div id="plot" role="region" aria-label="Pupil measurements over time"></div>
     ${eyes.ratio ? '<p class="caption ratio-note">Above 1, the left pupil measures larger. Below 1, the right measures larger.</p>' : ""}
     <p class="caption">${overview ? "Median per time bin. Shading shows the min–max range in area views. Orange marks the selected window." :
@@ -144,13 +146,18 @@ function connectPlot(item, highlight) {
     const note = main.querySelector(".ratio-note");
     if (note) note.hidden = eye !== "ratio";
     const overlays = [...main.querySelectorAll(".overlays input:checked")].map(c => c.value);
-    drawPlot(el, item, eye, overlays, [highlight]).catch(reportError);
+    const shown = [...main.querySelectorAll('#channels [aria-pressed="true"]')].map(b => b.dataset.key);
+    drawPlot(el, item, eye, overlays, [highlight], shown).catch(reportError);
   }
   controls.forEach(b => b.onclick = () => {
     controls.forEach(c => c.setAttribute("aria-pressed", c === b));
     render();
   });
   main.querySelectorAll(".overlays input").forEach(c => c.onchange = render);
+  main.querySelectorAll("#channels button").forEach(b => b.onclick = () => {
+    b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
+    render();
+  });
   main.querySelector("#reset").onclick = () => Plotly.relayout(el, {"xaxis.autorange":true, "yaxis.autorange":true});
   render();
 }

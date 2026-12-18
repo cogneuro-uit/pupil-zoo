@@ -59,6 +59,23 @@ Omit the two columns of an unrecorded eye. Use strictly increasing times.
 A validity flag of 1 indicates a measured unmasked value. Use 0 for missing
 or masked samples. A blank pupil cell always needs a 0 flag.
 
+## Other signals and events
+
+Other signals help to judge where an artifact comes from: gaze position,
+luminance, head distance, eyelid openness or anything else measured at the
+same samples. Add them as extra columns to `samples.csv`, leaving missing
+values blank, and declare each with a label and unit. Signals with the same
+unit share a panel below the pupil trace.
+
+```yaml
+channels:
+  gaze_x_right: {label: Gaze x (right), unit: px}
+  gaze_y_right: {label: Gaze y (right), unit: px}
+```
+
+Stimulus onsets, trial markers or saccades go into `events.csv` with the
+columns `time_ms,label`. They appear as dashed vertical lines.
+
 ## Overlays
 
 A contributor may add processed traces, such as an interpolated or cleaned

@@ -36,6 +36,19 @@
         "context_ms": {"type": "number", "minimum": 0}
       }
     },
+    "channels": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["label", "unit"],
+        "additionalProperties": false,
+        "properties": {
+          "label": {"type": "string", "minLength": 1},
+          "unit": {"type": "string", "minLength": 1}
+        }
+      }
+    },
     "overlays": {
       "type": "object",
       "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"},

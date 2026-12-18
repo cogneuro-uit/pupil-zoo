@@ -84,6 +84,34 @@ overlays:
         self.assertEqual(item["overlays"]["smooth"]["label"], "Linear")
         self.assertEqual(item["overlays"]["smooth"]["file"], "B-111-smooth.csv")
 
+    def test_extra_channels_and_events(self):
+        folder = self.specimen("B-111", trace=True)
+        (folder / "samples.csv").write_text("time_ms,pupil_left,valid_left,gaze_x_left\n"
+                                            "0,3.2,1,512\n1,,0,\n2,3.1,1,530\n")
+        index = folder / "index.md"
+        index.write_text(index.read_text().replace("id: B-111", """id: B-111
+channels:
+  gaze_x_left: {label: Gaze x (left), unit: px}"""))
+        (folder / "events.csv").write_text("time_ms,label\n1,Stimulus\n")
+        item = compile_collection(self.root, self.out)["specimens"][0]
+        self.assertEqual(item["channels"]["gaze_x_left"]["unit"], "px")
+        self.assertEqual(item["events"], [{"time_ms": 1.0, "label": "Stimulus"}])
+        self.assertIn("gaze_x_left", (self.out / "B-111.csv").read_text().splitlines()[0])
+        self.assertIn('"channel_gaze_x_left":[512.0,null,530.0]', (self.out / "B-111.js").read_text())
+
+    def test_reject_undeclared_channel(self):
+        folder = self.specimen("B-111", trace=True)
+        (folder / "samples.csv").write_text("time_ms,pupil_left,valid_left,gaze_x_left\n"
+                                            "0,3.2,1,512\n1,3.1,1,530\n")
+        with self.assertRaisesRegex(ValueError, "invalid sample columns"):
+            compile_collection(self.root, self.out)
+
+    def test_reject_event_outside_samples(self):
+        folder = self.specimen("B-111", trace=True)
+        (folder / "events.csv").write_text("time_ms,label\n9,Late\n")
+        with self.assertRaisesRegex(ValueError, "events.csv"):
+            compile_collection(self.root, self.out)
+
     def test_reject_duplicate_id(self):
         self.specimen("B-111", trace=True)
         other = self.specimen("B-333", figure=True) / "index.md"

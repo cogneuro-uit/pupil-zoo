@@ -55,14 +55,17 @@ def overview(frame, bins=950):
     return columns(summary)
 
 
-def check_frame(frame, name):
+def check_frame(frame, name, channels=()):
+    """Pupil and validity per eye, plus exactly the declared extra channels."""
     time = frame.time_ms.to_numpy()
     if len(time) < 2 or not np.isfinite(time).all() or not (np.diff(time) > 0).all():
         raise ValueError(f"{name}: expected strictly increasing timestamps")
     eyes = [eye for eye in EYES if f"pupil_{eye}" in frame]
     expected = {"time_ms", *(f"{prefix}_{e}" for e in eyes for prefix in ("pupil", "valid"))}
-    if not eyes or set(frame) != expected:
+    if not eyes or expected & set(channels) or set(frame) != expected | set(channels):
         raise ValueError(f"{name}: invalid sample columns")
+    if any(not pd.api.types.is_numeric_dtype(frame[c]) for c in channels):
+        raise ValueError(f"{name}: extra channels must be numeric")
     for eye in eyes:
         valid = frame[f"valid_{eye}"]
         if not valid.isin([0, 1]).all() or not np.isfinite(frame[f"pupil_{eye}"][valid == 1]).all():
@@ -105,11 +108,20 @@ def read_zoo_hdf5(file):
 READERS = {"zoo-hdf5": read_zoo_hdf5}
 
 
-def read_recording(file, format):
+def read_recording(file, format, channels=()):
     """Read an already verified original as zoo sample columns for curation and tests."""
     frame = READERS[format](file)
-    check_frame(frame, file.name)
+    check_frame(frame, file.name, channels)
     return frame
+
+
+def read_events(path, frame, name):
+    """Optional markers such as stimulus onsets, within the time span of the samples."""
+    events = read_csv(path)
+    if (list(events) != ["time_ms", "label"] or events.label.isna().any()
+            or not events.time_ms.between(frame.time_ms.iloc[0], frame.time_ms.iloc[-1]).all()):
+        raise ValueError(f"{name}: events.csv needs time_ms and label within the samples")
+    return [dict(time_ms=float(t), label=str(label)) for t, label in events.itertuples(index=False)]
 
 
 def excerpt(frame, start, end, pad=0):
@@ -140,12 +152,13 @@ def export_samples(folder, item, catalog, out):
     src = item.get("source")
     samples = folder / "samples.csv"
     if not samples.exists():
-        if src or not item["views"] or item["overlays"]:
+        if src or not item["views"] or item["overlays"] or item["channels"]:
             raise ValueError(f"{sid}: supply a CSV snippet, or an image without overlays")
         item["kind"] = "image"
         return
     frame = read_csv(samples)
-    eyes = check_frame(frame, sid)
+    channels = item["channels"]
+    eyes = check_frame(frame, sid, channels)
     if src:
         dataset, rid = src["recording"].split("/")
         r = catalog["recordings"][rid]
@@ -163,9 +176,13 @@ def export_samples(folder, item, catalog, out):
             raise ValueError(f"{sid}: specify CSV measure and license")
         item.update(start=float(frame.time_ms.iloc[0]), end=float(frame.time_ms.iloc[-1]), pad=0)
     csv = out / f"{sid}.csv"
-    ordered = ["time_ms", *(f"{prefix}_{e}" for e in eyes for prefix in ("pupil", "valid"))]
+    ordered = ["time_ms", *(f"{prefix}_{e}" for e in eyes for prefix in ("pupil", "valid")),
+               *channels]
     frame.to_csv(csv, index=False, columns=ordered)
-    display = {"time": frame.time_ms, **signals(frame)}
+    display = {"time": frame.time_ms, **signals(frame),
+               **{f"channel_{c}": frame[c] for c in channels}}
+    events = folder / "events.csv"
+    item["events"] = read_events(events, frame, sid) if events.exists() else []
     files = {p.stem for p in folder.glob("overlays/*.csv")}
     if files != set(item["overlays"]):
         raise ValueError(f"{sid}: declare each overlays/*.csv file in the front matter")
@@ -239,6 +256,7 @@ def compile_collection(root, out):
                 raise ValueError(f"Unknown animal in {path}")
         examples = [a["id"] for a in item["animals"] if a["role"] == "example"]
         item.update(description=body, recording=None, overlays=item.get("overlays", {}),
+                    channels=item.get("channels", {}), events=[],
                     views=item.get("views", []),
                     signature=examples[0] if examples else None,
                     control=any(a["role"] == "comparison" for a in item["animals"]))

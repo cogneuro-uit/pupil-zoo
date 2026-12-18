@@ -31,6 +31,8 @@ animal and negative for another. Never parse meaning from specimen numbers.
 - Each recording, trace, figure or overlay has `file`, `bytes` and `sha256`.
   A specimen’s `overlays` dictionary is keyed by overlay name and includes
   `label`, `description` and optionally `contributor` and `link`.
+- A specimen’s `channels` dictionary maps extra CSV columns to `label` and
+  `unit`. `events` lists markers with `time_ms` and `label`.
   Validate hashes before using assets. Preserve the validity flags.
 - The browser’s JavaScript previews are for display. Read the canonical
   CSV or HDF5 assets for analysis. See the [column layout](../collection/specimens/README.md).

@@ -191,3 +191,5 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
   .article-layout {grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start}
   .sidebar {position:sticky;top:20px}
 }
+#channels {margin-top:12px}
+#channels strong {margin-right:4px}
