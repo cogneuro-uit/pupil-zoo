@@ -1,0 +1,32 @@
+name: Report a sighting
+description: Share a pattern, a screenshot or a link to a recording
+title: "[Sighting] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue and its attachments will be public. Share only material you
+        have permission to publish. Check filenames, window titles, labels and
+        embedded metadata for identifiers. A description by itself is welcome.
+  - type: textarea
+    id: observation
+    attributes:
+      label: What stands out in the trace?
+      description: Include a proposed animal name or an existing specimen ID if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: figure
+    attributes:
+      label: Contributor figure
+      description: Drag a cleared PNG or JPEG here. A screenshot on its own is welcome. Describe the signal, software and display settings.
+  - type: textarea
+    id: source
+    attributes:
+      label: Data and setup
+      description: A public link, recording ID, time window, tracker, eye, sampling rate and pupil units all help. Include whatever you know.
+  - type: textarea
+    id: rights
+    attributes:
+      label: Credit and permission
+      description: Who should be credited? Specify the license or reuse terms for each image and dataset separately.

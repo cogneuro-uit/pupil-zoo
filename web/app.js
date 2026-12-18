@@ -1,14 +1,9 @@
 const main = document.querySelector("main");
-const {recordings, specimens} = catalog;
-const byId = id => specimens.find(s => s.id === id);
-const windowsFor = id => specimens.filter(s => s.recording === id);
-const drift = "eye_ratio_drift";
-const isLong = s => s.signature === drift;
 const section = html => '<section class="panel">' + html + '</section>';
 const seconds = ms => Number((ms / 1000).toFixed(3)) + " s";
 const duration = ms => ms >= 60000 ? Number((ms / 60000).toFixed(1)) + " min" : seconds(ms);
 const size = n => n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.ceil(n / 1000) + " KB";
-const span = s => (s.start / 1000) + "–" + seconds(s.end);
+const span = s => s.kind === "image" ? "Figure" : (s.start / 1000) + "–" + seconds(s.end);
 const download = (item, title) => `<a class="button" href="data/${item.file}" download>${title} ↓ <small>${size(item.bytes)}</small></a>`;
 const back = '<a href="#guide">← Field guide</a>';
 const chip = (key, label, selected) => `<button data-key="${key}" aria-pressed="${selected}">${label}</button>`;
@@ -22,13 +17,13 @@ function reportError(error) {
 function guide() {
   main.replaceChildren(document.querySelector("#gate").content.cloneNode(true));
   main.insertAdjacentHTML("beforeend", `
-    <div class="row heading"><h2>Spot the signature</h2>
+    <div class="row heading"><h2>Meet the animals</h2>
       <div class="chips" id="scales">${["All", "Seconds", "Minutes", "Whole sessions"].map((v,i) => chip(v,v,!i)).join("")}</div>
     </div>
     <div id="filters" hidden>
       <input type="search" aria-label="Search the collection" placeholder="Search names, aliases or specimen IDs">
-      <select aria-label="Tracker"><option value="">All trackers</option>${[...new Set(Object.values(recordings).map(r => r.tracker))].map(t => `<option>${t}</option>`).join("")}</select>
-      <select aria-label="Eye"><option value="">Either eye</option><option value="both">Both eyes</option><option value="right">Right eye focus</option></select>
+      <select aria-label="Tracker"><option value="">All trackers</option>${[...new Set(specimens.map(trackerOf).filter(Boolean))].map(t => `<option>${t}</option>`).join("")}</select>
+      <select aria-label="Eye"><option value="">Either eye</option><option value="left">Left eye focus</option><option value="both">Both eyes</option><option value="right">Right eye focus</option></select>
       <button id="clear">Clear</button>
     </div>
     <div class="cards" aria-live="polite"></div>`);
@@ -37,32 +32,33 @@ function guide() {
   let scale = "All";
   function update() {
     const cards = main.querySelector(".cards");
-    cards.innerHTML = Object.entries(exhibits).map(([key, entry]) => {
+    const query = search.value.trim().toLowerCase();
+    cards.innerHTML = Object.entries(animals).map(([key, entry]) => {
+      const tags = [entry.title, entry.subtitle, ...(entry.aliases || [])];
       const items = specimens.filter(s => {
         const r = recordings[s.recording];
-        const match = [entry.title, entry.alias, key.replaceAll("_"," "), s.id, r.id, r.tracker, recordingNames[r.id]].join(" ").toLowerCase();
-        return s.signature === key && match.includes(search.value.trim().toLowerCase())
-          && (!tracker.value || r.tracker === tracker.value)
-          && (!eye.value || (key === "comb" ? "right" : "both") === eye.value)
+        const text = [...tags, s.id, trackerOf(s), r?.id, r?.title, r?.variant, s.contributor,
+          ...s.views.map(v => v.software)].join(" ").toLowerCase();
+        return exampleOf(s,key) && text.includes(query)
+          && (!tracker.value || trackerOf(s) === tracker.value)
+          && (!eye.value || s.eye === eye.value)
           && (scale === "All" || (scale === "Seconds" && s.end-s.start < 60000)
             || (scale === "Minutes" && s.end-s.start >= 60000)
-            || (scale === "Whole sessions" && r.id === "eyelink_04"));
+            || (scale === "Whole sessions" && r?.scope === "session"));
       });
-      if (!items.length) return "";
-      const s = items.find(x => x.id === entry.preview) || items[0];
-      const r = recordings[s.recording];
-      const overview = isLong(s) && scale !== "Seconds" && !search.value.toUpperCase().startsWith("PZ");
-      const id = overview ? r.id : s.id;
-      return `<a class="card" href="#${overview ? "recording" : "specimen"}/${id}">
-        <svg viewBox="0 0 320 106" preserveAspectRatio="none" data-trace="${id}" data-eye="${entry.eye}" aria-hidden="true"></svg>
-        <h3>${entry.title}</h3>
-        <div class="row"><span>${entry.alias} · ${duration(overview ? r.end : s.end-s.start + 2*s.pad)}</span><b>→</b></div></a>`;
-    }).join("") || section("No matching specimens. Try another timescale or tracker.");
-    if (cards.children.length === 4) cards.insertAdjacentHTML("beforeend", `
+      if (items.length) return previewCard(key,entry,items,scale,query);
+      if (!specimens.some(s => exampleOf(s,key)) && scale === "All" &&
+          !eye.value && !tracker.value && tags.join(" ").toLowerCase().includes(query)) {
+        return `<a class="card" href="#animal/${key}"><h3>${entry.title}</h3>${entry.description} →</a>`;
+      }
+      return "";
+    }).join("") || section("No matches. Try another name, timescale or tracker.");
+    if (specimens.length && !query && scale === "All" && !tracker.value && !eye.value)
+      cards.insertAdjacentHTML("beforeend", `
       <a class="archives" href="#recordings">
         <p class="label">Behind the exhibits</p>
-        <h2>Explore the recordings →</h2>
-        <p>${specimens.length} specimens from ${Object.keys(recordings).length} recordings, with both eyes and the original time axis.</p>
+        <h2>Explore the collection →</h2>
+        <p>${specimens.length} specimens · ${Object.keys(recordings).length} recordings</p>
       </a>`);
     cards.querySelectorAll("svg").forEach(el => thumbnail(el).catch(reportError));
   }
@@ -77,6 +73,7 @@ function guide() {
     search.focus();
     filters.scrollIntoView({block:"center"});
   };
+  main.querySelector(".surprise").hidden = !specimens.length;
   main.querySelector(".surprise").onclick = async event => {
     const gate = main.querySelector(".gate");
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -99,24 +96,31 @@ function specimenList(items, selected) {
   return `<div class="list">${items.map(s => `
     <a href="#specimen/${s.id}" ${s.id === selected ? 'aria-current="page"' : ''}>
       <small class="tag">${s.id}</small><strong>${span(s)}</strong>
-      <span>${s.control ? "Fast recovery · comparison" : exhibits[s.signature].alias}</span>→
+      <span>${titleOf(s)}${s.views.length && s.kind === "trace" ? " · figure" : ""}</span>→
     </a>`).join("")}</div>`;
 }
 
 function plotPanel(item, highlight, overview) {
-  const entry = exhibits[highlight.signature];
-  const methods = overview ? [] : entry.methods;
-  const eyes = {left:"Left", right:"Right", both:"Both"};
-  if (isLong(highlight)) eyes.ratio = "L / R";
+  const entry = animalFor(highlight);
+  const overlays = overview ? [] : Object.keys(item.results);
+  const eyes = {};
+  if (item.eyes.includes("left")) eyes.left = "Left";
+  if (item.eyes.includes("right")) eyes.right = "Right";
+  if (item.eyes.length === 2) eyes.both = "Both";
+  if (entry.eye === "ratio" && eyes.both) eyes.ratio = "L / R";
   return section(`<div class="row">
-    <div class="chips" id="eyes">${Object.entries(eyes).map(([k,v]) => chip(k,v,k===entry.eye)).join("")}</div>
+    <div class="chips" id="eyes">${Object.entries(eyes).map(([k,v]) => chip(k,v,k===preferredEye(entry,item))).join("")}</div>
     <button id="reset">Reset zoom</button></div>
     <div id="plot" role="region" aria-label="Pupil measurements over time"></div>
-    ${isLong(highlight) ? '<p class="caption ratio-note">Above 1, the left pupil measures larger. Below 1, the right measures larger.</p>' : ""}
+    ${eyes.ratio ? '<p class="caption ratio-note">Above 1, the left pupil measures larger. Below 1, the right measures larger.</p>' : ""}
     <p class="caption">${overview ? "Median per time bin. Shading shows the min–max range in area views. Orange marks the selected window." :
     "Orange marks the catalog window. Gaps are missing or masked samples."} Drag to zoom. Click a legend entry to hide its line.</p>
-    ${methods.length ? `<div class="actions methods"><strong>Compare fixes</strong>${methods.map(m => `<label><input type="checkbox" value="${m}"> ${methodNames[m]}</label>`).join("")}</div>
-      <details><summary>Method settings</summary><p>${entry.settings} Computed on the parent recording with pypillometry revision <code>${catalog.revision.slice(0,8)}</code>.</p></details>` : ""}`);
+    ${overlays.length ? `<div class="actions methods"><strong>Compare fixes</strong>${overlays.map(m => `<label><input type="checkbox" value="${m}"> ${methodNames[m]}</label>`).join("")}</div>
+      <details><summary>Method settings</summary>${overlays.map(id => {
+        const method = methods[id];
+        return `<p><strong>${method.title}</strong> · ${method.software} <code>${method.revision}</code></p>
+          <p>${method.settings}</p><a href="data/${item.results[id].file}">Saved result CSV ↓</a>`;
+      }).join("")}</details>` : ""}`);
 }
 
 function connectPlot(item, highlight) {
@@ -138,90 +142,45 @@ function connectPlot(item, highlight) {
   render();
 }
 
-function details(id, selected) {
-  const overview = !!recordings[id];
-  const s = overview ? windowsFor(id).find(w => w.id === selected) || windowsFor(id)[0] : byId(id);
-  if (!s) return guide();
-  const r = recordings[s.recording];
-  const entry = exhibits[s.signature];
-  const item = overview ? r : s;
-  const siblings = windowsFor(r.id);
-  const others = Object.values(recordings).filter(x => x.id !== r.id && windowsFor(x.id)[0].signature === s.signature);
-  const name = overview ? recordingNames[id] : s.control ? "A fast recovery" : entry.title;
-  const title = overview ? "Recording" : "Specimen";
-  document.title = name + " · Pupil Zoo";
-  main.innerHTML = `<div class="crumbs">${back} / <a href="#recordings">Recordings</a>
-    ${overview ? "" : `/ <a href="#recording/${r.id}/${s.id}">${r.id}</a>`}</div>
-    <div class="row"><h1>${name}</h1><button id="copy" class="tag" title="Copy link">${title} · ${id} ⧉</button></div>
-    <p class="meta">${r.tracker} · ${r.sampling_rate} Hz · ${overview ? duration(r.end) : span(s)} · ${entry.alias}</p>
-    <p>${overview ? r.description : s.control ? "This blink recovers quickly. Compare it with windows 2, 3 and 6 in this recording." : entry.description}</p>
-    ${plotPanel(item, s, overview)}
-    <div class="actions downloads">
-      ${overview ? `<a class="ticket" href="#specimen/${s.id}">Open ${s.id} <span>→</span></a>` : `<a class="ticket" href="#recording/${r.id}/${s.id}">View in recording <span>→</span></a>${download(s, "Snippet CSV")}`}
-      ${download(r,"Recording HDF5")}<a href="#recordings">Source dataset →</a>
-    </div>
-    <div class="columns">
-      <div>
-        <h2>Windows in ${r.id}</h2>
-        ${specimenList(siblings, s.id)}
-        ${others.length ? '<h3>More from this exhibit</h3>' + others.map(recordingLink).join("") : ""}
-        <h3>Look again</h3><a href="#specimen/${exhibits[entry.related].preview}">${exhibits[entry.related].title} →</a>
-      </div>
-      <div>
-        <aside><strong>Keeper’s notes</strong><p>${entry.note}</p></aside>
-        <h3>What might explain it?</h3><p>${entry.cause}</p>
-        <h3>What can you try?</h3><p>${entry.method}</p>
-        ${issue(id)}
-      </div>
-    </div>`;
-  connectPlot(item, s);
-  main.querySelector("#copy").onclick = async e => {
-    const button = e.currentTarget;
-    try {
-      await navigator.clipboard.writeText(location.href);
-      button.textContent = id + " · Copied";
-    } catch { window.prompt("Copy the local link", location.href); }
-  };
-}
-
-function recordingLink(r) {
-  return `<a class="record" href="#recording/${r.id}"><strong>${recordingNames[r.id]}</strong>
-    <span>${r.id} · ${duration(r.end)} · ${r.sampling_rate} Hz</span></a>`;
-}
-
-function collection() {
-  main.innerHTML = `${back}<h1>Recordings</h1>
-    <p class="label">${specimens.length} curated windows · ${Object.keys(recordings).length} recordings</p>
-    <p>${catalog.title} · <a href="${catalog.url}">Figshare 35230645</a> (private). These local HDF5 exports contain both pupil channels and validity flags for the full duration available in each source file. Only 04 is documented as a whole session.</p>
-    <div class="actions">${download(catalog.bundle, "All pupil data ZIP")}<a class="button" href="data/catalog.json" download>Manifest &amp; checksums ↓</a>
-    <button id="all">Show all windows</button></div>
-    ${Object.values(recordings).sort((a,b) => a.id.localeCompare(b.id)).map(r => section(`
-      <div class="row">${recordingLink(r)}${download(r, "HDF5")}</div>
-      <p>${r.tracker} · ${r.description}</p>
-      <details><summary>${windowsFor(r.id).length} specimen windows</summary>${specimenList(windowsFor(r.id))}</details>`)).join("")}`;
-  main.querySelector("#all").onclick = e => {
-    const open = !!main.querySelector("details:not([open])");
-    main.querySelectorAll("details").forEach(d => d.open = open);
-    e.target.textContent = open ? "Collapse windows" : "Show all windows";
-  };
-}
-
 function report(id) {
-  const ref = byId(id) || Object.hasOwn(recordings, id) ? id : "";
+  const ref = byId(id) || Object.hasOwn(recordings, id) || Object.hasOwn(animals,id) ? id : "";
   main.innerHTML = `${back}<h1>Report a sighting</h1>
-    <p>Draft a GitHub issue for the keepers. This local edition saves a Markdown file on your device. The public repository will accept reports once it opens.</p>
+    <p>Bring a screenshot from your own software, a trace, or both. This form saves a draft locally. You can also attach your image directly in a GitHub sighting issue.</p>
     <form class="panel">
-      <label>Specimen or recording<input name="ref" value="${ref}" placeholder="Optional ID"></label>
+      <label>Animal, specimen or recording<input name="ref" value="${ref}" placeholder="Optional ID"></label>
       <label>Tracker and setup<input name="tracker" placeholder="Model, sampling rate, task"></label>
       <label>What did you see?<textarea required name="observation" rows="5"></textarea></label>
+      <label>Contributor figure · PNG or JPEG<input name="figure" type="file" accept="image/png,image/jpeg"></label>
+      <img id="preview" hidden alt="Preview of your figure">
+      <label>Software and display settings<input name="software" placeholder="How did you display the signal?"></label>
+      <label>Figure credit and permission to reuse<input name="credit"></label>
       <label>Possible explanation or public reference<textarea name="evidence" rows="3"></textarea></label>
-      <p>Leave out personal identifiers, private data and access links.</p>
+      <p>GitHub issues are public. Check the image, filename and metadata for identifiers and share only cleared material.</p>
       <button type="submit" class="button">Download sighting ↓</button>
     </form>`;
-  main.querySelector("form").onsubmit = e => {
+  const form = main.querySelector("form");
+  const preview = form.querySelector("#preview");
+  form.elements.figure.onchange = () => {
+    const image = form.elements.figure.files[0];
+    preview.hidden = !image;
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    if (image) preview.src = URL.createObjectURL(image);
+  };
+  form.onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target);
-    const text = `# Sighting ${f.get("ref")}\n\n## Tracker and setup\n${f.get("tracker")}\n\n## Observation\n${f.get("observation")}\n\n## Evidence\n${f.get("evidence")}\n`;
+    let text = `# Sighting ${f.get("ref")}\n\n## Tracker and setup\n${f.get("tracker")}\n\n## Observation\n${f.get("observation")}\n\n## Evidence\n${f.get("evidence")}\n`;
+    if (f.get("figure").size) {
+      const image = f.get("figure");
+      if (!["image/jpeg","image/png"].includes(image.type)) return alert("Choose a PNG or JPEG.");
+      const reader = new FileReader();
+      const data = await new Promise((resolve, reject) => {
+        reader.onerror = () => reject(reader.error);
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(image);
+      });
+      text += `\n## Contributor figure\n${f.get("software")}\n\n${f.get("credit")}\n\n![Sighting](${data})\n`;
+    }
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([text], {type:"text/markdown"}));
     link.download = "sighting.md";
@@ -232,32 +191,33 @@ function report(id) {
 
 function route() {
   const [page, id, selected] = location.hash.slice(1).split("/");
-  const active = {recording:"recordings", specimen:"guide"}[page] || page || "guide";
+  const active = {recording:"recordings", specimen:"guide", animal:"guide"}[page] || page || "guide";
   document.querySelectorAll("nav a").forEach(a => {
     if (a.hash === "#" + active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
+  const image = main.querySelector("#preview");
+  if (image?.src) URL.revokeObjectURL(image.src);
   const previous = main.querySelector("#plot");
   if (previous && window.Plotly) Plotly.purge(previous);
   document.title = "Pupil Zoo";
   if (page === "specimen" && byId(id) || page === "recording" && Object.hasOwn(recordings,id)) details(id, selected);
   else if (page === "recordings") collection();
   else if (page === "report") report(id);
-  else if (page === "mysteries") main.innerHTML = `${back}<h1>Unsolved mysteries</h1>
-    <p>We can describe these patterns. Their causes are still open for discussion.</p>
-    ${section(`<h2>Why does the larger pupil switch sides?</h2><p>${exhibits[drift].cause}</p>
-    ${["eyelink_05","eyelink_06"].map(id => recordingLink(recordings[id])).join("")}
-    <p>${issue("eyelink_05")}</p>`)}`;
+  else if (page === "animal" && Object.hasOwn(animals,id)) animalPage(id);
+  else if (page === "mysteries") mysteries();
   else if (page === "about") main.innerHTML = `${back}<h1>About the zoo</h1>
     ${section(`<h2>A field guide for curious eyes</h2>
     <p>Start with a shape. Open a specimen, compare its lookalikes and follow it back to the recording. Each signature describes a visible pattern. Keeper’s notes offer interpretations you can investigate.</p>
-    <p>The pupil area is in arbitrary EyeLink units. CSV and HDF5 files share recording-relative timestamps in milliseconds. Validity 1 means observed and unmasked. Displayed traces omit invalid samples. Short windows include 300 ms of context per side. Viewing windows are not event annotations.</p>
+    <p>Check the vertical axis for units. CSV and HDF5 files share recording-relative timestamps in milliseconds. Validity 1 means observed and unmasked. Displayed traces omit invalid samples. The manifest records viewing context for each window. Viewing windows are not event annotations.</p>
     <p>Each HDF5 file has a <code>/samples</code> group with time_ms, pupil_left, pupil_right, valid_left and valid_right. The <a href="data/catalog.json">catalog</a> includes checksums, source identifiers and preprocessing notes. Method overlays are separate estimates.</p>
-    <p>Local research preview based on the <a href="#recordings">private artifact recordings</a> and pypillometry’s artifact zoo, revision <code>${catalog.revision.slice(0,8)}</code>. Keep the data and rendered site private.</p>
+    <p>The zoo plot comes first wherever samples are available. Contributor figures preserve the view from other software. Some specimens have a figure only.</p>
+    ${Object.values(animals).map(a => `<p><a href="#animal/${a.id}">${a.title}</a> · ${a.subtitle}</p>`).join("")}
     ${issue("")}`)}`;
   else guide();
   main.focus({preventScroll:true});
   window.scrollTo(0,0);
 }
+if (catalog.edition === "local") document.querySelector("footer span").textContent = "Local collection · Keep private";
 window.addEventListener("hashchange", route);
 route();

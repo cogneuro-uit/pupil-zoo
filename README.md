@@ -1,52 +1,54 @@
 # Pupil Zoo
 
-A local, visual field guide to pupillometry artifacts. Open **`_site/index.html`**
-in a browser after building. The pages, plots and downloads work directly from
-disk. Keep the whole `_site/` folder together.
+A standalone field guide to pupillometry artifacts. Meet the [Blink](collection/animals/blink/index.md),
+[Slow blink](collection/animals/slow-blink/index.md), [Comb](collection/animals/comb/index.md)
+and [Drift](collection/animals/drift/index.md).
 
-Start with **Gap with a slow recovery** and enable the two correction overlays.
-Try **Drifting left–right ratio** for a long recording, then switch from the
-ratio to both eyes. **Recordings** lists each window and offers CSV excerpts,
-pupil-only HDF5 files, a manifest and a combined ZIP. **Report a sighting**
-creates a local Markdown draft for a future GitHub issue.
+## Open the zoo
 
-## Build locally
+Open `_site/index.html` in a browser after building. Everything needed for
+browsing, plotting and downloads is inside that folder. A specimen with samples
+opens on the interactive trace. A contributor can include their own figure
+alongside it, or submit a picture alone.
 
-Run `./build.sh` in this directory. It needs Quarto, Git, tar, a Python with
-Plotly installed, and a Python 3.11+ environment with the pypillometry
-dependencies, including NumPy, pandas, PyYAML and h5py.
+## Build from local files
 
-- The build reads a pinned revision of `feat/artifact-zoo` from the sibling
-  `../pypillometry` Git repository. Set `PYPIL_REPO` to use another clone.
-  It extracts source files into ignored local storage, leaving the checkout alone.
-- The exporter defaults to `~/miniconda3/envs/pypil/bin/python` if available,
-  then `python`. Set `PYPIL_PYTHON` to choose an interpreter. The web step
-  uses the current `python` for the offline Plotly.js bundle.
-- The pypillometry dataset loader reuses its cache and reads the Figshare
-  credential from `~/.config/figshare/token` for private downloads when needed.
-  Source checksums are checked against the cached dataset manifest.
-- Run `./build.sh --web-only` after changes under `web/`. Run
-  `python -m unittest -v` with NumPy and h5py to verify the generated exports.
+Use Python 3.11 or newer and Quarto. Install the build dependencies once,
+then build offline from the repository root.
 
-## Working with the collection
+```sh
+python -m pip install -r requirements.txt
+./build.sh
+python -m unittest -v
+```
 
-Edit `web/exhibits.js` for editorial text and the featured windows. The
-Quarto page provides the navigation and entrance. The app loads specimen and
-recording plots on demand. The gallery and detail pages use the same records.
+- `./build.sh` renders the local collection into `_site/`. Keep it private.
+- `./build.sh --public` builds a separate `_public/` using the reviewed records
+  in `collection/`. It skips the private collection even on a keeper’s machine.
+- `./build.sh --web-only` refreshes the interface using a previous local catalog.
+  Run a full build whenever measurements or editorial content change.
 
-The source item is private. Keep `_site/` and exported files local.
-Only pupil area, timestamps and validity flags enter the HDF5 sample arrays.
-The source file may itself be an excerpt or a processed recording. See each
-recording description and the SHA-256 hashes in `_site/data/catalog.json`.
+The build reads local files only. No sibling checkout, Figshare token or
+pypillometry installation is required. The original method results are saved
+as separate CSVs. Their descriptions retain the software revision and settings.
 
-Each CSV uses the recording time axis in milliseconds and a half-open
-interval, padded on each side by the manifest's `pad` value. A validity
-flag of 0 takes precedence over any stored numeric measurement. The HDF5
-group `/samples` has one 1-D array per CSV column. The plots hide invalid
-samples. The long overviews summarize up to 950 equal-sample-count bins,
-with median paired ratios or median areas and their min–max ranges.
-Method overlays use the full parent recording for context.
+## Where to work
 
-The two numeric pairs in a specimen ID refer to the source recording
-and its one-based window number in the pinned catalog. Preserve those
-mappings if the source revision or window order changes.
+| Location | Contents |
+|---|---|
+| [collection/animals](collection/animals) | Stable animal IDs, common names, aliases, field marks and interpretations |
+| [collection/specimens](collection/specimens) | Reviewed observations with optional CSV, contributor figures and saved results |
+| [collection/datasets](collection/datasets) | Dataset citations and recording metadata |
+| [collection/methods](collection/methods) | Provenance and settings for saved comparisons |
+| `data/private/` | Local collection records with the same layout, excluded from Git |
+| `data/recordings/<dataset>/` | Local, checksum-verified HDF5 files, excluded from Git |
+| [web](web) | Quarto page, plots, navigation and artwork |
+| [schemas](schemas) | Specimen validation and the catalog contract for external clients |
+
+The seven inherited recordings, 27 windows and their method outputs are
+private. Back up **both** parts of `data/` with the checkout to retain them.
+A fresh clone contains the field guide and any cleared contributions. It
+does not contain private samples. A clean public build can therefore have
+animal descriptions before any specimens are released.
+
+See [Contributing](CONTRIBUTING.md) and the [catalog contract](schemas/catalog.md).

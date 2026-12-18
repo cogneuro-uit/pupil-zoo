@@ -19,18 +19,20 @@ async function trace(id) {
 
 const colors = { left: "#105545", right: "#a14727", standard: "#345dbc",
   kink: "#8e3980", masked: "#345dbc", ratio: "#105545" };
-const methodNames = {standard: "Standard", kink: "Kink + Kalman", masked: "After masking"};
+const methodNames = Object.fromEntries(Object.entries(methods).map(([id,m]) => [id,m.title]));
 
 async function thumbnail(el) {
   const data = await trace(el.dataset.trace);
   const keys = el.dataset.eye === "both" ? ["left", "right"] : [el.dataset.eye];
   const values = keys.flatMap(k => data[k]).filter(Number.isFinite);
-  const min = Math.min(...values), range = Math.max(...values) - min || 1;
+  if (!values.length) return;
+  const min = values.reduce((a,b) => Math.min(a,b));
+  const range = values.reduce((a,b) => Math.max(a,b)) - min || 1;
   el.innerHTML = keys.map(key => {
     let path = "", move = true;
     data[key].forEach((v, i) => {
       if (v === null) { move = true; return; }
-      const x = 320 * i / (data.time.length - 1);
+      const x = 320 * (data.time[i] - data.time[0]) / (data.time.at(-1) - data.time[0]);
       const y = 95 - 83 * (v - min) / range;
       path += (move ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1);
       move = false;
@@ -47,7 +49,7 @@ async function thumbnail(el) {
 async function drawPlot(el, item, eye, methods, highlights = []) {
   const [data] = await Promise.all([trace(item.id), loadScript("plotly.js")]);
   if (!el.isConnected) return;
-  const overview = !!data.leftMin;
+  const overview = !!(data.leftMin || data.rightMin);
   const ratio = eye === "ratio";
   const eyes = eye === "both" ? ["left", "right"] : [eye];
   const unit = overview && item.end >= 60000 ? 60000 : 1000;
@@ -67,7 +69,7 @@ async function drawPlot(el, item, eye, methods, highlights = []) {
     if (!ratio) for (const method of methods) {
       lines.push({x, y: data[method + "_" + key], mode: "lines",
         name: methodNames[method] + (eyes.length > 1 ? " · " + name : ""),
-        line: {...line, width: 2.5, color: colors[method]}});
+        line: {...line, width: 2.5, color: colors[method] || "#345dbc"}});
     }
   }
   const shapes = highlights.map(s => ({
@@ -82,7 +84,7 @@ async function drawPlot(el, item, eye, methods, highlights = []) {
     font: {family: "Lato, Arial, sans-serif", size: 13, color: "#143f35"},
     hovermode: "x unified", margin: {l: 64, r: 18, t: 12, b: 50},
     xaxis: {...axis, title: unit === 60000 ? "Recording time (min)" : "Recording time (s)"},
-    yaxis: {...axis, title: ratio ? "Left / right" : "Pupil area (a.u.)"},
+    yaxis: {...axis, title: ratio ? "Left / right" : item.measure},
     showlegend: true, legend: {orientation: "h", y: 1.04, yanchor: "bottom"},
     shapes
   }, {responsive: true, displaylogo: false, displayModeBar: false, doubleClick: "reset"});
