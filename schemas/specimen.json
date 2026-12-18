@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pupil Zoo specimen",
+  "type": "object",
+  "required": ["id", "animals"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^PZ[0-9]{4,}$"},
+    "animals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "role"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "role": {"enum": ["example", "comparison", "uncertain"]}
+        }
+      }
+    },
+    "eye": {"enum": ["left", "right", "both"]},
+    "featured": {"type": "boolean"},
+    "contributor": {"type": "string"},
+    "license": {"type": "string"},
+    "tracker": {"type": "string"},
+    "measure": {"type": "string"},
+    "sampling_rate": {"type": "number", "exclusiveMinimum": 0},
+    "source": {
+      "type": "object",
+      "required": ["recording"],
+      "additionalProperties": false,
+      "properties": {
+        "recording": {"type": "string"},
+        "window_ms": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+        "context_ms": {"type": "number", "minimum": 0}
+      }
+    },
+    "views": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["file", "caption", "alt", "credit", "license"],
+        "additionalProperties": false,
+        "properties": {
+          "file": {"type": "string", "pattern": "^views/[a-zA-Z0-9_-]+[.](png|jpg|jpeg)$"},
+          "caption": {"type": "string", "minLength": 1},
+          "alt": {"type": "string", "minLength": 1},
+          "credit": {"type": "string", "minLength": 1},
+          "license": {"type": "string", "minLength": 1},
+          "software": {"type": "string"},
+          "processing": {"type": "string"}
+        }
+      }
+    }
+  }
+}

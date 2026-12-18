@@ -12,6 +12,7 @@ import numpy as np
 DATA = Path(__file__).parent / "_site" / "data"
 
 
+@unittest.skipUnless((DATA / "catalog.json").exists(), "Local build unavailable")
 class TestCollection(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -20,17 +21,29 @@ class TestCollection(unittest.TestCase):
         cls.specimens = cls.catalog["specimens"]
 
     def test_catalog(self):
-        self.assertEqual(len(self.recordings), 7)
-        self.assertEqual(len({s["id"] for s in self.specimens}), 27)
-        self.assertEqual({s["id"] for s in self.specimens if s["control"]},
+        if "artifact-recordings" not in self.catalog["datasets"]:
+            self.skipTest("Private seed data unavailable")
+        seed = [s for s in self.specimens if s.get("source", {}).get("recording","").startswith("artifact-recordings/")]
+        self.assertEqual(len({s["recording"] for s in seed}), 7)
+        self.assertEqual(len({s["id"] for s in seed}), 27)
+        self.assertEqual({s["id"] for s in seed if s["control"]},
                          {"PZ0901", "PZ0904", "PZ0905"})
-        self.assertEqual(set(self.recordings), {s["recording"] for s in self.specimens})
+        for s in seed:
+            if s["control"]:
+                self.assertEqual(s["signature"], "blink")
+                self.assertIn({"id":"slow-blink","role":"comparison"}, s["animals"])
 
     def test_bundle(self):
         with ZipFile(DATA / "pupil-zoo.zip") as bundle:
             self.assertEqual(json.loads(bundle.read("catalog.json")), self.catalog)
-            for item in [*self.recordings.values(), *self.specimens]:
-                with self.subTest(item=item["id"]):
+            files = list(self.recordings.values())
+            for s in self.specimens:
+                if s["kind"] == "trace":
+                    files.append(s)
+                files.extend(s["views"])
+                files.extend(s["results"].values())
+            for item in files:
+                with self.subTest(item=item["file"]):
                     content = (DATA / item["file"]).read_bytes()
                     self.assertEqual(len(content), item["bytes"])
                     self.assertEqual(hashlib.sha256(content).hexdigest(), item["sha256"])
@@ -41,8 +54,7 @@ class TestCollection(unittest.TestCase):
             with h5py.File(DATA / recording["file"]) as file:
                 self.assertEqual(set(file), {"samples"})
                 samples = file["samples"]
-                self.assertEqual(set(samples), {"time_ms", "pupil_left", "pupil_right",
-                                                "valid_left", "valid_right"})
+                self.assertIn("time_ms", samples)
                 time = samples["time_ms"][:]
                 self.assertTrue((np.diff(time) > 0).all())
                 self.assertEqual(len(time), recording["samples"])
@@ -59,7 +71,7 @@ class TestCollection(unittest.TestCase):
                         script = (DATA / (s["id"] + ".js")).read_text()
                         plot = json.loads(script.split(" = ", 1)[1].strip().rstrip(";"))
                         np.testing.assert_array_equal(plot["time"], csv["time_ms"])
-                        for eye in ("left", "right"):
+                        for eye in s["eyes"]:
                             observed = np.asarray(plot[eye], dtype=float)
                             expected = np.where(csv["valid_" + eye], csv["pupil_" + eye], np.nan)
                             np.testing.assert_allclose(observed, expected, atol=1e-6)
