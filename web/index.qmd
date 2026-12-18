@@ -7,14 +7,44 @@ format:
 
 ```{=html}
 <header>
-  <a href="#guide" class="brand"><img src="eye.svg" alt="" width="50" height="46">Pupil Zoo</a>
+  <a href="#guide" class="brand"><svg class="keeper" viewBox="-140 -104 280 214" aria-hidden="true">
+    <defs>
+      <g id="keeper-eye">
+        <circle r="52" fill="#fadc95" stroke="#522d25" stroke-width="4"/>
+        <circle r="42" fill="#fff8dc"/>
+        <circle cy="2" r="33" fill="#142e2b"/>
+        <circle cx="-11" cy="-12" r="9.5" fill="#fffdf4"/>
+        <circle cx="5" cy="-19" r="4" fill="#fffdf4"/>
+      </g>
+      <g id="keeper-paw" stroke="#522d25" stroke-width="5" fill="#df8951">
+        <rect x="-18" y="0" width="17" height="32" rx="9" transform="rotate(9)"/>
+        <rect x="-4" y="-3" width="17" height="38" rx="9"/>
+        <rect x="10" y="-1" width="16" height="29" rx="8" transform="rotate(-9)"/>
+      </g>
+    </defs>
+    <g stroke-linejoin="round">
+      <path d="M-80 26Q-104 70-100 110H96Q108 70 77 22Z" fill="#ac5836" stroke="#522d25" stroke-width="4"/>
+      <path d="M-96 7Q-150-9-132-83Q-67-87-56-52L56-52Q67-87 132-83Q150-9 96 7Z" stroke="#522d25" stroke-width="5" fill="#dc8250"/>
+      <path d="M-92-8Q-128-23-121-70Q-88-73-71-49M92-8Q128-23 121-70Q88-73 71-49" fill="#8f4533"/>
+      <path d="M-107 0Q-113-72-17-83L-27-94L1-86L18-99L14-84Q109-75 107 0Q102 64 0 73Q-98 62-107 0Z" fill="#d78248" stroke="#522d25" stroke-width="4"/>
+      <ellipse cy="40" rx="42" ry="28" fill="#fadc95"/>
+      <g class="keeper-eyes"><use href="#keeper-eye" x="-52" y="-5"/><use href="#keeper-eye" x="52" y="-5"/></g>
+      <path d="M-10 33Q0 29 10 33Q0 49-10 33" fill="#522d25"/>
+      <path d="M-9 48Q0 54 9 48" stroke="#143f35" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <use href="#keeper-paw" transform="translate(-62 74) rotate(-4)"/>
+      <use href="#keeper-paw" transform="translate(62 74) rotate(4)"/>
+    </g>
+  </svg>Pupil Zoo</a>
   <nav aria-label="Main">
     <a href="#guide">Field guide</a>
     <a href="#recordings">Recordings</a>
-    <a href="#mysteries">Mysteries</a>
+    <a href="#unclassified">Unclassified</a>
     <a href="#about">About</a>
   </nav>
   <a class="sign" href="#report">Report a sighting</a>
+  <svg class="branch" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 9Q300 3 620 8T1000 15V19Q640 15 320 18T0 21Z" fill="#8e5030" stroke="#442e22" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+  </svg>
 </header>
 <main tabindex="-1">
   <noscript>This interactive field guide requires JavaScript.</noscript>

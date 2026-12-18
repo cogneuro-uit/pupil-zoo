@@ -19,7 +19,15 @@ header,nav,.brand,.row,.actions,.chips,footer,#filters:not([hidden]),.list a {
   display:flex;align-items:center;flex-wrap:wrap;gap:14px;
 }
 .row,footer {justify-content:space-between}
-header {min-height:98px;gap:38px;padding:16px 0}
+header {min-height:98px;gap:38px;padding:16px 0 26px;position:relative;margin-bottom:18px}
+/* The keeper peeks over the branch that separates the header from the page. */
+.branch {position:absolute;left:-1%;bottom:0;width:102%;height:16px;z-index:0}
+.brand {position:relative;z-index:1;align-self:flex-end;margin-bottom:-24px}
+.keeper {width:78px;height:auto;display:block}
+.keeper-eyes {transform-box:fill-box;transform-origin:center}
+.brand:hover .keeper-eyes {animation:keeper-blink .25s ease-in-out}
+@keyframes keeper-blink {38%,52% {transform:scaleY(.05)}}
+@media (prefers-reduced-motion:reduce) {.brand:hover .keeper-eyes {animation:none}}
 header a,.ticket,.button,.card,.list a,.record {text-decoration:none}
 .brand {margin-right:auto;gap:10px}
 nav {gap:32px;font-size:17px}
@@ -111,7 +119,8 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
   :root {font-size:16px}
   header {padding:12px 0 18px}
   .brand {gap:5px}
-  .brand img {width:34px;height:33px}
+  .keeper {width:50px}
+  .brand {margin-bottom:-17px}
   .sign {font-size:14px;padding:8px 19px 8px 10px}
   nav {font-size:15px;gap:10px;justify-content:space-between}
   .gate {padding:22px 18px;border-radius:22px}
