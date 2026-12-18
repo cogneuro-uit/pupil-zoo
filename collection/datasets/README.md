@@ -67,7 +67,12 @@ eye channels and prior processing. Mark a complete session as `session`
 and a partial recording as `excerpt`.
 
 Declare additional sample columns under `channels` as for
-[specimens](../specimens/README.md#other-signals-and-events). Name the file `format`. Zoo releases use `zoo-hdf5`, described in
+[specimens](../specimens/README.md#other-signals-and-events). In a zoo
+HDF5 file, give each of them a `unit` attribute. Name gaze columns
+`gaze_x_<eye>` and `gaze_y_<eye>`. Put markers in an `events` group with
+`time_ms` and `label`, and describe the setup in a `setup` group, one value
+per dataset with a `unit` attribute (a list for mixed units), for example
+`screen_resolution` in px or `physical_screen_size` in mm. Name the file `format`. Zoo releases use `zoo-hdf5`, described in
 [How to open a recording](../../docs/recordings.md). Third-party files keep
 their original format. Each format needs a reader in `READERS` in
 [export.py](../../export.py) that returns the columns of the
