@@ -7,7 +7,7 @@ function escapeText(text) {
 const guideData = JSON.parse(JSON.stringify(catalog), (_, value) =>
   typeof value === "string" ? escapeText(value) : value);
 const {animals, methods, recordings, specimens, datasets} = guideData;
-const byId = id => specimens.find(s => s.id === id);
+const byId = id => specimens.find(s => s.id === id || s.aliases?.includes(id));
 const windowsFor = id => specimens.filter(s => s.recording === id).sort((a,b) => a.start - b.start);
 const exampleOf = (s, id) => s.animals.some(a => a.id === id && a.role === "example");
 const animalFor = s => animals[s.signature] || {title:"Unidentified", subtitle:"Mystery specimen"};
@@ -36,7 +36,7 @@ function previewCard(key, entry, items, scale, query) {
   const s = pool.find(x => x.featured) || pool[0];
   const r = recordings[s.recording];
   const overview = r && (entry.eye === "ratio" || scale === "Whole sessions") &&
-    scale !== "Seconds" && !query.startsWith("pz");
+    scale !== "Seconds" && !items.some(x => [x.id,...(x.aliases || [])].some(alias => alias.toLowerCase() === query));
   const id = overview ? r.id : s.id;
   const image = s.kind === "image";
   const preview = image ? `<img src="data/${s.views[0].file}" alt="${s.views[0].alt}">`
@@ -82,7 +82,7 @@ function details(id, selected) {
   const name = overview ? r.title : titleOf(s);
   const rate = (r || s).sampling_rate;
   const meta = [trackerOf(s), rate && rate + " Hz", overview ? duration(r.end) : span(s),
-    r?.variant, s.contributor, s.license].filter(Boolean);
+    s.contributor, s.license].filter(Boolean);
   const labels = s.animals.map(a => `<a href="#animal/${a.id}">${animals[a.id].title}${a.role === "example" ? "" : " · " + a.role}</a>`);
   const other = specimens.filter(x => x.id !== s.id && (!r || x.recording !== r.id) &&
     s.animals.some(a => exampleOf(x,a.id)));
@@ -102,7 +102,7 @@ function details(id, selected) {
       ${overview ? `<a class="ticket" href="#specimen/${s.id}">Open ${s.id} <span>→</span></a>` :
         (r ? `<a class="ticket" href="#recording/${r.id}/${s.id}">View in recording <span>→</span></a>` : "") +
         (hasTrace ? download(s, "Snippet CSV") : "")}
-      ${r ? download(r,"Recording HDF5") + '<a href="#recordings">Source dataset →</a>' : ""}
+      ${r ? recordingDownload(r) + '<a href="#reading">How to read the data</a> <a href="#recordings">Source dataset →</a>'  : ""}
     </div>
     <div class="columns">
       <div>
@@ -134,6 +134,40 @@ function details(id, selected) {
   };
 }
 
+function recordingDownload(r) {
+  const type = r.file.split(".").pop().toLowerCase();
+  return `<a class="button" href="${r.url}">Recording ${type === "h5" ? "HDF5" : type.toUpperCase()} ↓ <small>${size(r.bytes)}</small></a>`;
+}
+
+function readingPage() {
+  document.title = "Read a recording · Pupil Zoo";
+  const example = recordings.eyelink_02;
+  main.innerHTML = `<article class="reading">
+    <a href="#recordings">← Recordings</a>${window.readingGuide}</article>`;
+  const article = main.querySelector(".reading");
+  article.querySelector("h1").insertAdjacentHTML("afterend", `<div class="actions">
+    ${example ? recordingDownload(example) : ""}
+    ${["Python","MATLAB","R"].map(lang => `<button class="jump">${lang}</button>`).join("")}
+  </div>`);
+  article.querySelectorAll(".jump").forEach(b => b.onclick = () => {
+    article.querySelector("#" + b.textContent.toLowerCase()).scrollIntoView();
+  });
+  for (const pre of article.querySelectorAll("pre")) {
+    const copy = document.createElement("button");
+    copy.textContent = "Copy code";
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent);
+        copy.textContent = "Copied";
+      } catch {
+        window.getSelection().selectAllChildren(pre);
+        copy.textContent = "Selected · use Copy";
+      }
+    };
+    pre.after(copy);
+  }
+}
+
 function recordingLink(r) {
   return `<a class="record" href="#recording/${r.id}"><strong>${r.title}</strong>
     <span>${r.id} · ${duration(r.end)} · ${r.sampling_rate} Hz</span></a>`;
@@ -144,12 +178,13 @@ function collection() {
   const count = specimens.filter(s => s.kind === "trace").length;
   main.innerHTML = `${back}<h1>Recordings</h1>
     <p class="label">${count} traces · ${specimens.length - count} image-only specimens · ${Object.keys(recordings).length} recordings</p>
-    ${Object.values(datasets).map(ds => `<p><a href="${ds.url}">${ds.title}</a> (${ds.access}) · ${ds.description}</p>`).join("")}
-    <div class="actions">${specimens.length ? download(catalog.bundle, "Collection ZIP") : ""}<a class="button" href="data/catalog.json" download>Manifest &amp; checksums ↓</a>
+    ${Object.values(datasets).map(ds => `<p><a href="${ds.url}">${ds.title}</a> · ${ds.authors.join(", ")} · ${ds.license}<br>${ds.description}</p>`).join("")}
+    <p><a href="#reading">Read HDF5 files in Python, MATLAB or R →</a></p>
+    <div class="actions">${specimens.length ? download(catalog.bundle, "Specimens ZIP") : ""}<a class="button" href="data/catalog.json" download>Manifest &amp; checksums ↓</a>
     ${Object.keys(recordings).length ? '<button id="all">Show all windows</button>' : ""}</div>
     ${standalone.length ? section("<h2>Standalone specimens</h2>" + specimenList(standalone)) : ""}
     ${Object.values(recordings).map(r => section(`
-      <div class="row">${recordingLink(r)}${download(r, "HDF5")}</div>
+      <div class="row">${recordingLink(r)}${recordingDownload(r)}</div>
       <p>${r.tracker} · ${r.description}</p>
       <details><summary>${windowsFor(r.id).length} specimen windows</summary>${specimenList(windowsFor(r.id))}</details>`)).join("")}`;
   main.querySelector("#all")?.addEventListener("click", e => {
@@ -165,6 +200,6 @@ function mysteries() {
     ${unidentified.length ? section("<h2>Unidentified sightings</h2>" + specimenList(unidentified)) : ""}
     ${Object.values(animals).filter(a => a.mystery).map(a => section(`
       <h2>${a.mystery}</h2><p>${a.cause}</p>
-      ${Object.values(recordings).filter(r => r.variant && windowsFor(r.id).some(s => exampleOf(s,a.id))).map(recordingLink).join("")}
+      ${Object.values(recordings).filter(r => windowsFor(r.id).some(s => exampleOf(s,a.id))).map(recordingLink).join("")}
       <p>${issue(a.id)}</p>`)).join("")}`;
 }

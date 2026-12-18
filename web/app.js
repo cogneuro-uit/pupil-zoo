@@ -37,7 +37,7 @@ function guide() {
       const tags = [entry.title, entry.subtitle, ...(entry.aliases || [])];
       const items = specimens.filter(s => {
         const r = recordings[s.recording];
-        const text = [...tags, s.id, trackerOf(s), r?.id, r?.title, r?.variant, s.contributor,
+        const text = [...tags, s.id, ...(s.aliases || []), trackerOf(s), r?.id, r?.title, s.contributor,
           ...s.views.map(v => v.software)].join(" ").toLowerCase();
         return exampleOf(s,key) && text.includes(query)
           && (!tracker.value || trackerOf(s) === tracker.value)
@@ -74,15 +74,28 @@ function guide() {
     filters.scrollIntoView({block:"center"});
   };
   main.querySelector(".surprise").hidden = !specimens.length;
-  main.querySelector(".surprise").onclick = async event => {
-    const gate = main.querySelector(".gate");
+  const gate = main.querySelector(".gate");
+  async function enter(hash) {
+    if (gate.dataset.blinking) return;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      event.currentTarget.disabled = true;
-      gate.style.backgroundImage = 'url("tarsier.svg#blink")';
-      await new Promise(resolve => setTimeout(resolve, 240));
-      if (!gate.isConnected) return;
+      gate.dataset.blinking = "true";
+      const eyes = gate.querySelector("#mascot-eyes");
+      const blink = eyes.animate([
+        {transform:"scaleY(1)"}, {transform:"scaleY(.05)", offset:.38},
+        {transform:"scaleY(.05)", offset:.52}, {transform:"scaleY(1)"}
+      ], {duration:250, easing:"ease-in-out"});
+      await blink.finished;
     }
-    location.hash = "specimen/" + specimens[Math.floor(Math.random()*specimens.length)].id;
+    if (gate.isConnected) location.hash = hash;
+  }
+  main.querySelector(".cards").onclick = event => {
+    const card = event.target.closest("a.card");
+    if (!card || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button) return;
+    event.preventDefault();
+    enter(card.hash);
+  };
+  main.querySelector(".surprise").onclick = () => {
+    enter("specimen/" + specimens[Math.floor(Math.random()*specimens.length)].id);
   };
   filters.oninput = update;
   main.querySelector("#clear").onclick = () => {
@@ -190,8 +203,10 @@ function report(id) {
 }
 
 function route() {
-  const [page, id, selected] = location.hash.slice(1).split("/");
-  const active = {recording:"recordings", specimen:"guide", animal:"guide"}[page] || page || "guide";
+  const [page, rawId, windowId] = location.hash.slice(1).split("/");
+  const id = page === "specimen" ? byId(rawId)?.id : rawId;
+  const selected = windowId && byId(windowId)?.id;
+  const active = {reading:"recordings", recording:"recordings", specimen:"guide", animal:"guide"}[page] || page || "guide";
   document.querySelectorAll("nav a").forEach(a => {
     if (a.hash === "#" + active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
@@ -201,8 +216,9 @@ function route() {
   const previous = main.querySelector("#plot");
   if (previous && window.Plotly) Plotly.purge(previous);
   document.title = "Pupil Zoo";
-  if (page === "specimen" && byId(id) || page === "recording" && Object.hasOwn(recordings,id)) details(id, selected);
+  if (page === "specimen" && id || page === "recording" && Object.hasOwn(recordings,id)) details(id, selected);
   else if (page === "recordings") collection();
+  else if (page === "reading") readingPage();
   else if (page === "report") report(id);
   else if (page === "animal" && Object.hasOwn(animals,id)) animalPage(id);
   else if (page === "mysteries") mysteries();
@@ -210,7 +226,7 @@ function route() {
     ${section(`<h2>A field guide for curious eyes</h2>
     <p>Start with a shape. Open a specimen, compare its lookalikes and follow it back to the recording. Each signature describes a visible pattern. Keeper’s notes offer interpretations you can investigate.</p>
     <p>Check the vertical axis for units. CSV and HDF5 files share recording-relative timestamps in milliseconds. Validity 1 means observed and unmasked. Displayed traces omit invalid samples. The manifest records viewing context for each window. Viewing windows are not event annotations.</p>
-    <p>Each HDF5 file has a <code>/samples</code> group with time_ms, pupil_left, pupil_right, valid_left and valid_right. The <a href="data/catalog.json">catalog</a> includes checksums, source identifiers and preprocessing notes. Method overlays are separate estimates.</p>
+    <p><a href="#reading">Read a recording in Python, MATLAB or R</a>. Each zoo HDF5 file has a <code>/samples</code> group with time_ms, pupil_left, pupil_right, valid_left and valid_right. The <a href="data/catalog.json">catalog</a> includes checksums, source identifiers and preprocessing notes. Method overlays are separate estimates.</p>
     <p>The zoo plot comes first wherever samples are available. Contributor figures preserve the view from other software. Some specimens have a figure only.</p>
     ${Object.values(animals).map(a => `<p><a href="#animal/${a.id}">${a.title}</a> · ${a.subtitle}</p>`).join("")}
     ${issue("")}`)}`;
@@ -218,6 +234,5 @@ function route() {
   main.focus({preventScroll:true});
   window.scrollTo(0,0);
 }
-if (catalog.edition === "local") document.querySelector("footer span").textContent = "Local collection · Keep private";
 window.addEventListener("hashchange", route);
 route();
