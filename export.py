@@ -221,8 +221,9 @@ def articles(collection):
     result = {"animals": {}, "specimens": {}}
     for _, animal, body in entries(collection, "animals/*/index.md"):
         lead = body.split("\n## ", 1)[0]
+        intro, start, sections = render(body, bibliography).partition("<section")
         result["animals"][animal["id"]] = dict(lead=render(lead, bibliography, False),
-                                               body=render(body, bibliography))
+                                               intro=intro, body=start + sections)
     for _, specimen, body in entries(collection, "specimens/*/index.md"):
         if body:
             result["specimens"][specimen["id"]] = render(body, bibliography)

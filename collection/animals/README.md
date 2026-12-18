@@ -19,9 +19,11 @@ open_question: Why ...?                 # optional teaser on the Unclassified pa
 
 ## Suggested structure
 
-Start with one paragraph that describes what the artifact looks like. It also
-appears on specimen pages. Then use the sections that help. Leave out, rename,
-reorder or add sections when the artifact needs it.
+Start with one paragraph that describes what the artifact looks like. It is
+shown above the main example and the specimen gallery, and on specimen pages.
+Then use the sections that help. Leave out, rename, reorder or add sections
+when the artifact needs it. The featured specimen (`featured: true`) is the
+main example.
 
 - **Signature**: typical duration, amplitude and slopes, which eyes are
   affected, and how it looks at other sampling rates.

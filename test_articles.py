@@ -31,6 +31,8 @@ class TestArticles(unittest.TestCase):
             with self.subTest(animal=key):
                 self.assertTrue(article["lead"].startswith("<p>"))
                 self.assertNotIn("<section", article["lead"])
+                self.assertNotIn("<section", article["intro"])
+                self.assertTrue(article["body"].startswith("<section"))
 
 
 if __name__ == "__main__":
