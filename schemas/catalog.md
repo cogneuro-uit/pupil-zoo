@@ -10,7 +10,7 @@ the manifest. Both representations use the same UTF-8 JSON. Check
 | `animals` | Dictionary keyed by permanent ID, with title, subtitle, aliases, description and field notes. |
 | `methods` | Dictionary keyed by method ID, including software, revision and settings. |
 | `datasets` | Citation, ownership, license and source manifest with version and file locations. |
-| `recordings` | Dictionary keyed by recording ID. Includes dataset ID, measurement units, processing notes, sampling rate in Hz and remote file details. |
+| `recordings` | Dictionary keyed by recording ID. Includes dataset ID, file `format` (`zoo-hdf5` or a third-party format), measurement units, processing notes, sampling rate in Hz and remote file details. |
 | `specimens` | Array of observations with stable `id`, `animals`, `kind`, `recording` (nullable), `views` and `results`. |
 
 Version 2 separates local specimens from remote recordings. Resolve recording

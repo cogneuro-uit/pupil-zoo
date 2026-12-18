@@ -3,6 +3,7 @@ sampling_rate: 100.0
 description: attention task, both eyes; a whole session (39 min) in which the ratio between
   the eyes drifts; downsampled, bad samples masked
 id: eyelink_04
+format: zoo-hdf5
 file: eyelink_04.h5
 source_sha256: a00c02773b96a7d399f1fd70c16e13419ce9aab186084b11bb98089a76a1c082
 title: A widening difference

@@ -3,6 +3,7 @@ sampling_rate: 1000.0
 description: lighting study (n-back), both eyes; 7 min of a session in which only some blinks
   reopen slowly
 id: eyelink_09
+format: zoo-hdf5
 file: eyelink_09.h5
 source_sha256: fc72a001895dc55a059cea02c43644a3a11afd4bba497deb22869bccb141e19e
 title: Fast and slow recoveries

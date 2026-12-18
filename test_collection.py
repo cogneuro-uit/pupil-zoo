@@ -76,6 +76,13 @@ class TestSources(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate ID"):
             compile_collection(self.root, self.out)
 
+    def test_reject_format_without_reader(self):
+        shutil.copytree(ROOT / "collection/datasets", self.collection / "datasets")
+        path = self.collection / "datasets/artifact-recordings/recordings/eyelink_02.yaml"
+        path.write_text(path.read_text().replace("format: zoo-hdf5", "format: edf"))
+        with self.assertRaisesRegex(ValueError, "Unknown format"):
+            compile_collection(self.root, self.out)
+
     def test_checked_in_catalog(self):
         compile_collection(ROOT, self.out)
         catalog = json.loads((self.out / "catalog.json").read_text())

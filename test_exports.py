@@ -6,7 +6,7 @@ from pathlib import Path
 import unittest
 from zipfile import ZipFile
 
-from export import overview, read_recording
+from export import excerpt, overview, read_recording
 from tools.fetch import matches
 import numpy as np
 
@@ -67,22 +67,21 @@ class TestCollection(unittest.TestCase):
         count = 0
         for key, r in self.recordings.items():
             file = DATA.parents[1] / "data/recordings" / r["dataset"] / r["file"]
-            if not file.exists() or file.suffix != ".h5":
+            if not file.exists():
                 continue
             count += 1
             self.assertTrue(matches(file, r))
-            frame = read_recording(file)
+            frame = read_recording(file, r["format"])
             self.assertEqual(len(frame), r["samples"])
             self.assertEqual(overview(frame), read_plot(key))
             for s in self.specimens:
                 if s["recording"] != key:
                     continue
                 with self.subTest(specimen=s["id"]):
-                    first, last = frame.time_ms.searchsorted([s["start"] - s["pad"],
-                                                             s["end"] + s["pad"]])
+                    window = excerpt(frame, s["start"], s["end"], s["pad"])
                     csv = np.genfromtxt(DATA / s["file"], names=True, delimiter=",")
                     for name in frame:
-                        np.testing.assert_array_equal(frame[name].iloc[first:last], csv[name])
+                        np.testing.assert_array_equal(window[name], csv[name])
         if not count:
             self.skipTest("Run python tools/fetch.py --all to check the cached recordings")
 

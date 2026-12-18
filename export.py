@@ -80,6 +80,8 @@ def load_recordings(collection, out, catalog):
             if (not re.fullmatch("[a-z][a-z0-9_-]*", rid) or rid == "catalog"
                     or rid in catalog["recordings"] or rid != path.stem):
                 raise ValueError(f"Invalid or duplicate recording ID in {path}")
+            if r.get("format") not in READERS:
+                raise ValueError(f"Unknown format in {path}. Known: {sorted(READERS)}")
             asset = ds["source"]["files"][r["file"]]
             preview = json.loads(path.with_suffix(".json").read_text())
             times = np.asarray(preview["time"])
@@ -93,12 +95,26 @@ def load_recordings(collection, out, catalog):
             catalog["recordings"][rid] = r
 
 
-def read_recording(file):
-    """Read an already verified standard HDF5 recording for curation and tests."""
+def read_zoo_hdf5(file):
     with h5py.File(file) as h5:
-        frame = pd.DataFrame({name: values[:] for name, values in h5["samples"].items()})
+        return pd.DataFrame({name: values[:] for name, values in h5["samples"].items()})
+
+
+# One reader per source format, returning the zoo sample columns. Add a reader
+# here before registering recordings in a new format.
+READERS = {"zoo-hdf5": read_zoo_hdf5}
+
+
+def read_recording(file, format):
+    """Read an already verified original as zoo sample columns for curation and tests."""
+    frame = READERS[format](file)
     check_frame(frame, file.name)
     return frame
+
+
+def excerpt(frame, start, end, pad=0):
+    """Samples in the half-open window [start - pad, end + pad) of a recording."""
+    return frame[frame.time_ms.between(start - pad, end + pad, inclusive="left")]
 
 
 def figures(folder, item, out):
