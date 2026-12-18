@@ -9,6 +9,15 @@ aliases:
 eye: left
 related: blink
 prefix: SB
+resources:
+  slow-blink-pypillometry:
+    title: Extending blinks over a slow reopening
+    description: Standard interpolation, adaptive margins and the kink heuristic with Kalman
+      interpolation, and simulated slow reopenings, in pypillometry.
+    kind: notebook
+    language: Python
+    author: Matthias Mittner
+    file: resources/extend-and-interpolate.ipynb
 ---
 
 The closing flank is steep, as in an ordinary blink. The opening flank extends for hundreds of milliseconds after the tracker starts measuring the pupil again.
@@ -23,7 +32,7 @@ An ordinary [blink](#animal/blink) recovers within a few samples. Compare the op
 
 ## Approaches
 
-Compare standard interpolation with a longer mask. The kink detector extends individual blinks when the slope changes sharply at the join. A smoother line alone cannot tell us which estimate is closer to the true pupil size.
+Compare standard interpolation with a longer mask. The kink detector extends individual blinks when the slope changes sharply at the join. A smoother line alone cannot tell us which estimate is closer to the true pupil size. The [slow-blink notebook](resource:slow-blink-pypillometry) compares these approaches with pypillometry.
 
 ## Keeper’s notes
 

@@ -9,6 +9,15 @@ aliases:
 eye: ratio
 related: slow-blink
 prefix: ERD
+resources:
+  eye-ratio-drift-pypillometry:
+    title: Exploring and merging drifting eyes
+    description: The difference between the eyes over time, merging with a local offset and
+      a binocular model, and simulated drift, in pypillometry.
+    kind: notebook
+    language: Python
+    author: Matthias Mittner
+    file: resources/explore-and-merge.ipynb
 ---
 
 The two pupils can rise and fall together while the ratio of their measured areas changes. A ratio above 1 means the left pupil measures larger. Below 1, the right measures larger.
@@ -21,7 +30,7 @@ Gaze position alone changes the measured size. The camera sees the pupil at an a
 
 ## Approaches
 
-Inspect both eyes separately before merging them. A locally adjusted offset can help combine the signals, but may obscure a real difference. Keep the individual channels for sensitivity checks.
+Inspect both eyes separately before merging them. A locally adjusted offset can help combine the signals, but may obscure a real difference. Keep the individual channels for sensitivity checks. The [eye-ratio notebook](resource:eye-ratio-drift-pypillometry) follows the difference between the eyes and compares both ways of merging them with pypillometry.
 
 ## Open questions
 
