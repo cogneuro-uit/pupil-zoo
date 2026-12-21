@@ -115,6 +115,7 @@ function details(id, selected) {
   const s = overview ? windowsFor(id).find(w => w.id === selected) || windowsFor(id)[0] : byId(id);
   if (!s) return specimensPage();
   const r = recordings[s.recording];
+  const external = s.source?.external;
   const entry = animalFor(s);
   const item = overview ? r : s;
   const hasTrace = s.kind === "trace";
@@ -141,10 +142,14 @@ function details(id, selected) {
     ${overview ? `<div class="actions downloads">
         <a class="ticket" href="#specimen/${s.id}">Open ${s.id} <span>→</span></a>${recordingDownload(r)}${readingLink(r)}</div>
       <h2>Specimens in this recording</h2>${gallery(windowsFor(r.id), s.id)}` : `
-      ${hasTrace ? `<div class="actions downloads">${download(s, "Snippet CSV", true)}</div>` : ""}
+      ${hasTrace ? `<div class="actions downloads">${download(s, "Snippet CSV", true)}${external ? recordingDownload(external) : ""}</div>` : ""}
       ${r ? `<p class="source"><strong>Source</strong> ${r.file} · ${r.tracker} · ${duration(r.end - r.start)} ·
         <a href="#recording/${r.id}/${s.id}">Whole recording →</a> ·
         <a href="${fileHref(r)}">${fileType(r)} ↓</a> <small>${size(r.bytes)}</small> · ${readingLink(r)}</p>` : ""}
+      ${external ? `<p class="source"><strong>Source</strong> ${[external.file, external.description].filter(Boolean).join(" · ")} ·
+        <a href="${external.url}">Archive ↗</a> · <a href="${fileHref(external)}">${fileType(external)} ↓</a>
+        <small>${size(external.bytes)}</small> · ${readingLink(external)}<br>
+        <small>The snippet's times are on this recording's clock.</small></p>` : ""}
       ${other.length ? '<h2>More of this artifact</h2>' + gallery(other) : ""}
       ${r ? `<details class="also"><summary>Also in ${r.file} (${windowsFor(r.id).length})</summary>
         ${gallery(windowsFor(r.id), s.id)}</details>` : ""}`}
