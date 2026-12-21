@@ -19,7 +19,7 @@ python -m pip install -r requirements.txt
 ./build.sh
 ```
 
-Open `_site/index.html` in a browser. The interactive traces, correction overlays,
+Open `_site/index.html` in a browser. The interactive traces, other signals,
 contributor figures and recording timelines work offline. Keep the generated
 folder together. The **Specimens ZIP** contains excerpts and the catalog.
 Use **Recording HDF5** for the full available time series on Figshare.
@@ -53,7 +53,7 @@ files cached, the tests also compare every excerpt and timeline to its parent.
 | Location | Contents |
 |---|---|
 | [Animals](collection/animals) | Common names, prefixes, field marks and interpretations |
-| [Specimens](collection/specimens) | Observations with CSV excerpts, figures and contributed overlays |
+| [Specimens](collection/specimens) | Observations with CSV excerpts, other signals and figures |
 | [Datasets](collection/datasets) | Versioned manifests, citations and lightweight recording previews |
 | [Catalog specification](schemas/catalog.md) | Machine-readable interface for external clients |
 | [Web](web) | Quarto page, plots, navigation and artwork |

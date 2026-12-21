@@ -11,9 +11,10 @@ the manifest. Both representations use the same UTF-8 JSON. Check
 | `repository` | URL of the zoo's source repository. |
 | `datasets` | Citation, ownership, license and source manifest with version and file locations. |
 | `recordings` | Dictionary keyed by recording ID. Includes dataset ID, file `format` (`zoo-hdf5` or a third-party format), measurement units, processing notes, sampling rate in Hz and remote file details. |
-| `specimens` | Array of observations with stable `id`, `animals`, `kind`, `recording` (nullable), `views` and `results`. |
+| `specimens` | Array of observations with stable `id`, `animals`, `kind`, `recording` (nullable) and `views`. |
 
-Version 3 replaces method results with contributed overlays. Version 2
+Version 3 links corrections as artifact resources instead of including
+processed traces. Version 2
 separated local specimens from remote recordings. Resolve recording assets
 via their absolute `url`. Only the specimen assets are in the ZIP.
 Animal-specific accession numbers such as `SB-001` replace the original
@@ -29,10 +30,7 @@ animal and negative for another. Never parse meaning from specimen numbers.
   snippets use their first and last sample centers as display bounds.
 - An `image` specimen has one or more views and no numerical asset. It must
   be excluded from numerical benchmarks. Figures can also accompany traces.
-- Each recording, trace, figure or overlay has `file`, `bytes` and `sha256`.
-  A specimen’s `overlays` dictionary is keyed by overlay name and includes
-  `label`, `description` and optionally `contributor` and `link`.
-  A `link` is always an absolute URL. Resource links are resolved.
+- Each recording, trace or figure has `file`, `bytes` and `sha256`.
 - A specimen’s `channels` dictionary maps extra CSV columns to `label` and
   `unit`. `events` lists markers with `time_ms` and `label`.
   Validate hashes before using assets. Preserve the validity flags.
