@@ -70,21 +70,6 @@ class TestSources(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CSV snippet, or an image"):
             compile_collection(self.root, self.out)
 
-    def test_overlay_must_be_declared(self):
-        folder = self.specimen("B-111", trace=True)
-        (folder / "overlays").mkdir()
-        (folder / "overlays/smooth.csv").write_text(
-            "time_ms,pupil_left\n0,3.2\n1,3.15\n2,3.1\n")
-        with self.assertRaisesRegex(ValueError, "declare each"):
-            compile_collection(self.root, self.out)
-        index = folder / "index.md"
-        index.write_text(index.read_text().replace("id: B-111", """id: B-111
-overlays:
-  smooth: {label: Linear, description: Straight line across the gap.}"""))
-        item = compile_collection(self.root, self.out / "second")["specimens"][0]
-        self.assertEqual(item["overlays"]["smooth"]["label"], "Linear")
-        self.assertEqual(item["overlays"]["smooth"]["file"], "B-111-smooth.csv")
-
     def test_extra_channels_and_events(self):
         folder = self.specimen("B-111", trace=True)
         (folder / "samples.csv").write_text("time_ms,pupil_left,valid_left,gaze_x_left\n"
@@ -188,21 +173,4 @@ class TestResources(unittest.TestCase):
     def test_ids_are_unique(self):
         self.declare("blink", "comb-masking", url="https://example.org/paper")
         with self.assertRaisesRegex(ValueError, "Duplicate resource"):
-            compile_collection(self.root, self.out)
-
-    def test_overlay_link(self):
-        folder = self.collection / "specimens" / "C-111"
-        write_record(folder / "index.md", {"id": "C-111", "animals": [{"id": "comb", "role": "example"}],
-                                           "measure": "Area", "license": "Test only",
-                                           "overlays": {"masked": {"label": "Masked", "description": "Masked",
-                                                                   "link": "resource:comb-masking"}}})
-        (folder / "samples.csv").write_text("time_ms,pupil_left,valid_left\n0,3.2,1\n1,3.1,1\n")
-        (folder / "overlays").mkdir()
-        (folder / "overlays/masked.csv").write_text("time_ms,pupil_left\n0,3.2\n1,3.1\n")
-        item = compile_collection(self.root, self.out)["specimens"][0]
-        self.assertIn("/blob/main/", item["overlays"]["masked"]["link"])
-        index = folder / "index.md"
-        index.write_text(index.read_text().replace("resource:comb-masking", "resource:nothing"))
-        shutil.rmtree(self.out)
-        with self.assertRaisesRegex(ValueError, "Unknown resource"):
             compile_collection(self.root, self.out)

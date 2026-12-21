@@ -41,7 +41,6 @@ class TestCollection(unittest.TestCase):
                 if s["kind"] == "trace":
                     files.append(s)
                 files.extend(s["views"])
-                files.extend(s["overlays"].values())
             for item in files:
                 with self.subTest(item=item["file"]):
                     content = (DATA / item["file"]).read_bytes()

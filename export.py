@@ -156,8 +156,8 @@ def export_samples(folder, item, catalog, out):
     src = item.get("source")
     samples = folder / "samples.csv"
     if not samples.exists():
-        if src or not item["views"] or item["overlays"] or item["channels"]:
-            raise ValueError(f"{sid}: supply a CSV snippet, or an image without overlays")
+        if src or not item["views"] or item["channels"]:
+            raise ValueError(f"{sid}: supply a CSV snippet, or an image without extra channels")
         item["kind"] = "image"
         return
     frame = read_csv(samples)
@@ -187,19 +187,6 @@ def export_samples(folder, item, catalog, out):
                **{f"channel_{c}": frame[c] for c in channels}}
     events = folder / "events.csv"
     item["events"] = read_events(events, frame, sid) if events.exists() else []
-    files = {p.stem for p in folder.glob("overlays/*.csv")}
-    if files != set(item["overlays"]):
-        raise ValueError(f"{sid}: declare each overlays/*.csv file in the front matter")
-    for key, overlay in item["overlays"].items():
-        path = folder / "overlays" / f"{key}.csv"
-        result = read_csv(path)
-        if not np.array_equal(result.time_ms, frame.time_ms):
-            raise ValueError(f"Misaligned overlay {path}")
-        for eye in eyes:
-            display[f"{key}_{eye}"] = result[f"pupil_{eye}"]
-        target = out / f"{sid}-{key}.csv"
-        shutil.copyfile(path, target)
-        overlay.update(metadata(target))
     save_script(out / f"{sid}.js", f"window.traces['{sid}']", columns(display))
     item.update(metadata(csv), kind="trace", eyes=eyes, samples=len(frame),
                 missing=any(frame[f"valid_{e}"].eq(0).any() for e in eyes))
@@ -294,9 +281,6 @@ def compile_collection(root, out):
     seen = set()
     for path, item, body in entries(collection, "specimens/*/index.md"):
         SPECIMEN.validate(item)
-        for overlay in item.get("overlays", {}).values():
-            if overlay.get("link", "").startswith("resource:"):
-                overlay["link"] = resolve(overlay["link"], links)
         names = {item["id"], *item.get("aliases", [])}
         if seen.intersection(names) or item["id"].split("-")[0] not in prefixes | {"U"}:
             raise ValueError(f"Duplicate ID or unknown prefix at {path}")
@@ -305,8 +289,7 @@ def compile_collection(root, out):
             if label["id"] not in animals:
                 raise ValueError(f"Unknown animal in {path}")
         examples = [a["id"] for a in item["animals"] if a["role"] == "example"]
-        item.update(description=body, recording=None, overlays=item.get("overlays", {}),
-                    channels=item.get("channels", {}), events=[],
+        item.update(description=body, recording=None, channels=item.get("channels", {}), events=[],
                     views=item.get("views", []),
                     signature=examples[0] if examples else None,
                     control=any(a["role"] == "comparison" for a in item["animals"]))
