@@ -69,6 +69,18 @@ function previewCard(key, entry, items, scale, query) {
     ${count ? '<small class="photo">Includes contributor figures</small>' : ""}</a>`;
 }
 
+// Resources stay on GitHub or their own site. The page only links to them.
+function resourceBox(entry) {
+  const items = Object.values(entry.resources || {});
+  const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
+  return items.length ? `<section class="resources"><h2>Code &amp; resources</h2><div class="cards">${items.map(r => `
+    <div class="card resource"><p class="label">${[r.kind, r.language].filter(Boolean).join(" · ")}</p>
+      <h3>${r.title}</h3><p>${r.description}</p>${r.author ? `<small>By ${r.author}</small>` : ""}
+      <p>${[link(r.url, r.file ? "View on GitHub ↗" : "Open ↗"), r.viewer && link(r.viewer, "nbviewer ↗"),
+        r.raw && link(r.raw, "Raw file ↗")].filter(Boolean).join(" · ")}</p>
+    </div>`).join("")}</div></section>` : "";
+}
+
 // Articles are rendered from markdown at build time, with raw HTML disabled.
 const article = key => window.articles.animals[key] || {lead: "", body: ""};
 
@@ -83,6 +95,7 @@ function animalPage(key) {
       ${s ? `<figure class="example">${s.kind === "trace" ? plotPanel(s, s, false, true) : preview(s, s.id)}
         <figcaption><a href="#specimen/${s.id}">${s.id} · ${s.kind === "trace" ? "open for overlays and signals" : "open the specimen"} →</a></figcaption>
       </figure>` : ""}</div>
+    ${resourceBox(entry)}
     <article class="article">${article(key).body}</article>
     <h2>Specimens</h2>${examples.length ? gallery(examples, s?.id) : "<p>No specimens yet.</p>"}
     ${comparisons.length ? "<h3>Comparisons</h3>" + gallery(comparisons) : ""}

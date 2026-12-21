@@ -23,7 +23,12 @@ column belongs to the first sample, and so on.
   still contains a number.
 
 Some recordings contain further columns in `samples`, such as gaze position
-or luminance. Each has the same length as `time_ms`.
+(`gaze_x_left`, `gaze_y_left` and so on) or luminance. Each has the same
+length as `time_ms` and names its unit in a `unit` attribute. A recording
+can also have a group `events`, with `time_ms` and `label` for markers such
+as stimulus onsets, and a group `setup` with values that describe the
+recording setup, such as the screen resolution or the camera position.
+Each setup value names its unit in a `unit` attribute.
 
 Trackers measure pupil size differently. Some report an area in their own
 units, others a diameter in millimeters. The file says which in its

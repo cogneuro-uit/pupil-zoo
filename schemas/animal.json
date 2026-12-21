@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Pupil Zoo animal (artifact)",
+  "type": "object",
+  "required": ["id", "title", "subtitle", "prefix"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "title": {"type": "string", "minLength": 1},
+    "subtitle": {"type": "string", "minLength": 1},
+    "aliases": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+    "eye": {"enum": ["left", "right", "both", "ratio"]},
+    "related": {"type": "string"},
+    "prefix": {"type": "string", "pattern": "^[A-Z]+$"},
+    "resources": {
+      "type": "object",
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]*$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["title", "description", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "title": {"type": "string", "minLength": 1},
+          "description": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["notebook", "script", "package", "tutorial", "paper", "video", "other"]},
+          "language": {"type": "string"},
+          "author": {"type": "string"},
+          "file": {"type": "string", "pattern": "^resources/(?!.*\\.\\.)[A-Za-z0-9._/-]+$"},
+          "url": {"type": "string", "pattern": "^https://"}
+        },
+        "oneOf": [{"required": ["file"]}, {"required": ["url"]}]
+      }
+    }
+  }
+}

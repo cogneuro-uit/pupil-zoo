@@ -7,7 +7,8 @@ the manifest. Both representations use the same UTF-8 JSON. Check
 
 | Field | Meaning |
 |---|---|
-| `animals` | Dictionary keyed by permanent ID, with title, subtitle, aliases and the article as markdown in `description`. |
+| `animals` | Dictionary keyed by permanent ID, with title, subtitle, aliases and the article as markdown in `description`. `resources` maps resource IDs to title, description, kind, optional language and author, and `url`. Files in the repository also have `file`, `raw` and, for notebooks, `viewer`. |
+| `repository` | URL of the zoo's source repository. |
 | `datasets` | Citation, ownership, license and source manifest with version and file locations. |
 | `recordings` | Dictionary keyed by recording ID. Includes dataset ID, file `format` (`zoo-hdf5` or a third-party format), measurement units, processing notes, sampling rate in Hz and remote file details. |
 | `specimens` | Array of observations with stable `id`, `animals`, `kind`, `recording` (nullable), `views` and `results`. |
@@ -31,6 +32,7 @@ animal and negative for another. Never parse meaning from specimen numbers.
 - Each recording, trace, figure or overlay has `file`, `bytes` and `sha256`.
   A specimen’s `overlays` dictionary is keyed by overlay name and includes
   `label`, `description` and optionally `contributor` and `link`.
+  A `link` is always an absolute URL. Resource links are resolved.
 - A specimen’s `channels` dictionary maps extra CSV columns to `label` and
   `unit`. `events` lists markers with `time_ms` and `label`.
   Validate hashes before using assets. Preserve the validity flags.

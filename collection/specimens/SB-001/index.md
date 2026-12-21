@@ -23,5 +23,5 @@ overlays:
     label: Kink-extended + Kalman
     description: Blink masks extended until the slope settles at the join, then bridged with
       a Kalman smoother in pypillometry.
-    link: https://ihrke.github.io/pypillometry/
+    link: resource:slow-blink-pypillometry
 ---
