@@ -14,3 +14,16 @@ eyes:
 start: 0.0
 end: 315000.0
 samples: 315001
+channels:
+  gaze_x_left:
+    label: Gaze x (left)
+    unit: px (screen 1920 × 1200)
+  gaze_y_left:
+    label: Gaze y (left)
+    unit: px (screen 1920 × 1200)
+  gaze_x_right:
+    label: Gaze x (right)
+    unit: px (screen 1920 × 1200)
+  gaze_y_right:
+    label: Gaze y (right)
+    unit: px (screen 1920 × 1200)
