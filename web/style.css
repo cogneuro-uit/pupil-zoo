@@ -173,12 +173,6 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .reading .jump {font-size:16px;padding:7px 15px}
 .reading li {margin-bottom:10px}
 
-.overlays {margin-top:18px;border-top:1px solid #d0d0b9;padding-top:6px}
-.overlays h3 {margin:8px 0}
-.overlay {padding:8px 0}
-.overlay label {display:flex;align-items:center;gap:9px;cursor:pointer}
-.overlay p {margin:4px 0 0 27px;font-size:15px}
-.swatch {width:22px;height:4px;border-radius:2px;display:inline-block}
 
 .article {max-width:760px;line-height:1.6}
 .article h2 {margin-top:34px}

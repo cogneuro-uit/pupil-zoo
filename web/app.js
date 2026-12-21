@@ -110,7 +110,6 @@ function guide() {
 // The compact panel keeps the eye choice only; the specimen page has the rest.
 function plotPanel(item, highlight, overview, compact) {
   const entry = animalFor(highlight);
-  const overlays = overview || compact ? [] : Object.entries(item.overlays);
   const eyes = {};
   if (item.eyes.includes("left")) eyes.left = "Left";
   if (item.eyes.includes("right")) eyes.right = "Right";
@@ -125,12 +124,7 @@ function plotPanel(item, highlight, overview, compact) {
     ${compact ? "" : `${eyes.ratio ? '<p class="caption ratio-note">Above 1, the left pupil measures larger. Below 1, the right measures larger.</p>' : ""}
     <p class="caption">${overview ? "Median per time bin. Shading shows the min–max range in area views. Orange marks the selected window." :
     "Orange marks the catalog window. Gaps are missing or masked samples."} Drag to zoom. Click a legend entry to hide its line.</p>`}
-    ${overlays.length ? `<div class="overlays"><h3>Overlays</h3>${overlays.map(([key, o], i) => `
-      <div class="overlay">
-        <label><input type="checkbox" value="${key}"><span class="swatch" style="background:${overlayColor(i)}"></span><strong>${o.label}</strong></label>
-        <p>${o.description}${o.contributor ? " · " + o.contributor : ""}</p>
-        <p>${o.link ? `<a href="${o.link}" target="_blank" rel="noopener">Details ↗</a> · ` : ""}<a href="data/${o.file}" download>CSV ↓</a></p>
-      </div>`).join("")}</div>` : ""}`);
+`);
 }
 
 function connectPlot(item, highlight) {
@@ -140,15 +134,13 @@ function connectPlot(item, highlight) {
     const eye = main.querySelector('#eyes [aria-pressed="true"]').dataset.key;
     const note = main.querySelector(".ratio-note");
     if (note) note.hidden = eye !== "ratio";
-    const overlays = [...main.querySelectorAll(".overlays input:checked")].map(c => c.value);
     const shown = [...main.querySelectorAll('#channels [aria-pressed="true"]')].map(b => b.dataset.key);
-    drawPlot(el, item, eye, overlays, [highlight], shown).catch(reportError);
+    drawPlot(el, item, eye, [highlight], shown).catch(reportError);
   }
   controls.forEach(b => b.onclick = () => {
     controls.forEach(c => c.setAttribute("aria-pressed", c === b));
     render();
   });
-  main.querySelectorAll(".overlays input").forEach(c => c.onchange = render);
   main.querySelectorAll("#channels button").forEach(b => b.onclick = () => {
     b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
     render();
@@ -230,7 +222,7 @@ function route() {
     ${section(`<h2>A field guide for curious eyes</h2>
     <p>Start with a shape. Open a specimen, compare its lookalikes and follow it back to the recording. Each artifact page describes the signature and discusses possible origins, lookalikes and approaches, with references.</p>
     <p>Check the vertical axis for units. CSV and HDF5 files share recording-relative timestamps in milliseconds. Validity 1 means observed and unmasked. Displayed traces omit invalid samples. The manifest records viewing context for each window. Viewing windows are not event annotations.</p>
-    <p><a href="#reading">Read a recording in Python, MATLAB or R</a>. Each zoo HDF5 file has a <code>/samples</code> group with time_ms, pupil_left, pupil_right, valid_left and valid_right. The <a href="data/catalog.json">catalog</a> includes checksums, source identifiers and preprocessing notes. Overlays are processed traces contributed with their own description.</p>
+    <p><a href="#reading">Read a recording in Python, MATLAB or R</a>. Each zoo HDF5 file has a <code>/samples</code> group with time_ms, pupil_left, pupil_right, valid_left and valid_right. The <a href="data/catalog.json">catalog</a> includes checksums, source identifiers and preprocessing notes. Corrections and analyses live in external notebooks and scripts, linked from each artifact page.</p>
     <p>The zoo plot comes first wherever samples are available. Contributor figures preserve the view from other software. Some specimens have a figure only.</p>
     ${Object.values(animals).map(a => `<p><a href="#animal/${a.id}">${a.title}</a> · ${a.subtitle}</p>`).join("")}
     ${issue("")}`)}`;

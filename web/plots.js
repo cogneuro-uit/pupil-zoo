@@ -18,7 +18,7 @@ async function trace(id) {
 }
 
 const colors = { left: "#105545", right: "#a14727", ratio: "#105545" };
-const overlayColor = i => ["#345dbc", "#8e3980", "#b07a00", "#2a8c8c"][i % 4];
+const signalColor = i => ["#345dbc", "#8e3980", "#b07a00", "#2a8c8c"][i % 4];
 
 async function thumbnail(el) {
   const data = await trace(el.dataset.trace);
@@ -56,7 +56,7 @@ function channelPanels(item, shown) {
   return [...panels];
 }
 
-async function drawPlot(el, item, eye, overlays, highlights = [], shown = []) {
+async function drawPlot(el, item, eye, highlights = [], shown = []) {
   const [data] = await Promise.all([trace(item.id), loadScript("plotly.js")]);
   if (!el.isConnected) return;
   const overview = !!(data.leftMin || data.rightMin);
@@ -76,12 +76,6 @@ async function drawPlot(el, item, eye, overlays, highlights = [], shown = []) {
       });
     }
     lines.push({x, y: data[key], name, mode: "lines", legendgroup: key, line});
-    if (!ratio) for (const overlay of overlays) {
-      const index = Object.keys(item.overlays).indexOf(overlay);
-      lines.push({x, y: data[overlay + "_" + key], mode: "lines",
-        name: item.overlays[overlay].label + (eyes.length > 1 ? " · " + name : ""),
-        line: {...line, width: 2.5, color: overlayColor(index)}});
-    }
   }
   const panels = channelPanels(item, shown);
   // Grow the container by a fixed share of its styled height per extra panel.
@@ -95,7 +89,7 @@ async function drawPlot(el, item, eye, overlays, highlights = [], shown = []) {
   });
   panels.forEach(([unit, keys], i) => keys.forEach((key, j) => lines.push({
     x, y: data["channel_" + key], mode: "lines", name: item.channels[key].label,
-    yaxis: "y" + (i + 2), line: {width: 1.6, color: overlayColor(j + 2)}
+    yaxis: "y" + (i + 2), line: {width: 1.6, color: signalColor(j)}
   })));
   const shapes = highlights.map(s => ({
     type: "rect", x0: s.start / unit, x1: s.end / unit, y0: 0, y1: 1, yref: "paper",

@@ -45,7 +45,7 @@ const featured = items => {
 };
 
 function specimenCard(s, selected) {
-  const extras = [trackerOf(s), Object.keys(s.overlays).length && "overlays",
+  const extras = [trackerOf(s),
     Object.keys(s.channels).length && "signals", s.kind === "trace" && s.views.length && "figure"];
   return `<a class="card specimen" href="#specimen/${s.id}" ${s.id === selected ? 'aria-current="page"' : ""}>
     ${preview(s, s.id, preferredEye(animalFor(s), s))}
@@ -93,7 +93,7 @@ function animalPage(key) {
   main.innerHTML = `${back}<h1>${entry.title}</h1><p class="label">${entry.subtitle}</p>
     <div class="intro"><div class="article">${article(key).intro}</div>
       ${s ? `<figure class="example">${s.kind === "trace" ? plotPanel(s, s, false, true) : preview(s, s.id)}
-        <figcaption><a href="#specimen/${s.id}">${s.id} · ${s.kind === "trace" ? "open for overlays and signals" : "open the specimen"} →</a></figcaption>
+        <figcaption><a href="#specimen/${s.id}">${s.id} · ${s.kind === "trace" ? "open for signals and data" : "open the specimen"} →</a></figcaption>
       </figure>` : ""}</div>
     ${resourceBox(entry)}
     <article class="article">${article(key).body}</article>
