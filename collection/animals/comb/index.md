@@ -9,6 +9,15 @@ aliases:
 eye: right
 related: blink
 prefix: C
+resources:
+  comb-pypillometry:
+    title: Masking off-screen gaze and comb teeth
+    description: Masking of off-screen gaze and of the comb's teeth in a recording with gaze, and
+      simulated comb artifacts, in pypillometry.
+    kind: notebook
+    language: Python
+    author: Matthias Mittner
+    file: resources/mask-offscreen-and-comb.ipynb
 ---
 
 A burst of narrow drops and gaps makes a row of teeth in the right pupil trace. Zoom in to see individual teeth, then compare the other eye.
@@ -24,6 +33,8 @@ A [blink](#animal/blink) produces one wide gap with steep flanks. A comb produce
 ## Approaches
 
 Mask samples around off-screen gaze and dips far below the recent local maximum. Inspect the remaining gaps before deciding whether to interpolate.
+
+The [comb notebook](resource:comb-pypillometry) masks off-screen gaze and the teeth in `eyelink_03` with pypillometry.
 
 ## Keeper’s notes
 
