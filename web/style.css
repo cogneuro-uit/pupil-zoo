@@ -190,8 +190,8 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .gallery [aria-current] {background:#fff9e7;border-color:var(--orange)}
 #channels {margin-top:12px}
 #channels strong {margin-right:4px}
-.intro {display:grid;gap:8px 32px;align-items:start}
-.example {margin:0}
+.intro {display:grid;gap:8px;max-width:760px}
+.example {margin:8px 0 0}
 .intro > * {min-width:0}
 .example .panel:has(#plot) {padding:12px 14px;margin:0}
 .article + h2 {margin-top:44px}
@@ -199,7 +199,6 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .example #plot {height:300px;margin:4px 0 0}
 .example img {width:100%;border-radius:12px}
 .example figcaption {font-size:15px;margin-top:8px}
-@media(min-width:900px){.intro {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .resources {max-width:760px;margin:40px 0 0;line-height:1.5}
 .resources h3 {margin:0 0 4px}
 .resource {padding:14px 0;border-top:1px solid #d8d1b7}
