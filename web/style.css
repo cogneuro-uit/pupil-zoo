@@ -199,10 +199,12 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .example #plot {height:300px;margin:4px 0 0}
 .example img {width:100%;border-radius:12px}
 .example figcaption {font-size:15px;margin-top:8px}
-.resources {max-width:760px;margin:40px 0 0;line-height:1.5}
-.resources h3 {margin:0 0 4px}
-.resource {padding:14px 0;border-top:1px solid #d8d1b7}
-.resource:last-child {border-bottom:1px solid #d8d1b7}
+.animal {max-width:800px;margin-inline:auto}
+.animal .article,.animal .intro,.animal .resources {max-width:none}
+.resources {max-width:760px;margin:34px 0 0;line-height:1.5}
+.resource-list {background:#fffdf4;border:1px solid #d8d1b7;border-radius:14px;padding:0 20px}
+.resource {padding:16px 0}
+.resource + .resource {border-top:1px solid #e6dfc8}
 .resource p {margin:0;font-size:16px}
 .resource .label {font-size:12px}
 .resource .title {font-size:19px;font-weight:700;margin:4px 0 2px}

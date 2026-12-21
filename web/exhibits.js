@@ -73,16 +73,16 @@ function previewCard(key, entry, items, scale, query) {
 function resourceBox(entry) {
   const items = Object.values(entry.resources || {});
   const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
-  return items.length ? `<section class="resources"><h3>Code &amp; resources</h3>${items.map(r => `
+  return items.length ? `<section class="resources"><h2>Code &amp; resources</h2><div class="resource-list">${items.map(r => `
     <div class="resource"><p class="label">${[r.kind, r.language, r.author].filter(Boolean).join(" · ")}</p>
       <p class="title">${link(r.url, r.title + " ↗")}</p><p>${r.description}</p>
       ${r.viewer || r.raw ? `<p class="links">${[r.viewer && link(r.viewer, "nbviewer ↗"),
         r.raw && link(r.raw, "raw file ↗")].filter(Boolean).join(" · ")}</p>` : ""}
-    </div>`).join("")}</section>` : "";
+    </div>`).join("")}</div></section>` : "";
 }
 
 // Articles are rendered from markdown at build time, with raw HTML disabled.
-const article = key => window.articles.animals[key] || {lead: "", body: ""};
+const article = key => window.articles.animals[key] || {lead: "", intro: "", body: "", references: ""};
 
 function animalPage(key) {
   const entry = animals[key];
@@ -90,7 +90,7 @@ function animalPage(key) {
   const comparisons = specimens.filter(s => s.animals.some(a => a.id === key && a.role === "comparison"));
   const s = examples.length && featured(examples);
   document.title = entry.title + " · Pupil Zoo";
-  main.innerHTML = `${back}<h1>${entry.title}</h1><p class="label">${entry.subtitle}</p>
+  main.innerHTML = `<div class="animal">${back}<h1>${entry.title}</h1><p class="label">${entry.subtitle}</p>
     <div class="intro"><div class="article">${article(key).intro}</div>
       ${s ? `<figure class="example">${s.kind === "trace" ? plotPanel(s, s, false, true) : preview(s, s.id)}
         <figcaption><a href="#specimen/${s.id}">${s.id} · ${s.kind === "trace" ? "open for signals and data" : "open the specimen"} →</a></figcaption>
@@ -99,8 +99,7 @@ function animalPage(key) {
     ${resourceBox(entry)}
     <h2>Specimens</h2>${examples.length ? gallery(examples, s?.id) : "<p>No specimens yet.</p>"}
     ${comparisons.length ? "<h3>Comparisons</h3>" + gallery(comparisons) : ""}
-    ${animals[entry.related] ? `<p><strong>Look again:</strong> <a href="#animal/${entry.related}">${animals[entry.related].title} →</a></p>` : ""}
-    <p>${issue(key)}</p>`;
+    <div class="article">${article(key).references}</div></div>`;
   if (s?.kind === "trace") connectPlot(s, s);
   thumbnails(main);
 }
