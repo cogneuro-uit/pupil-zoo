@@ -1,7 +1,6 @@
 ---
 id: artifact-recordings
-title: 'Pupil Zoo: binocular pupillometry recordings of blinks, slow blinks, comb artifacts
-  and eye-ratio drift'
+title: Pupil Zoo recordings
 url: https://doi.org/10.6084/m9.figshare.35397454
 doi: 10.6084/m9.figshare.35397454
 license: CC BY 4.0
