@@ -40,6 +40,9 @@ class TestArticles(unittest.TestCase):
                 self.assertNotIn("<section", article["lead"])
                 self.assertNotIn("<section", article["intro"])
                 self.assertTrue(article["body"].startswith("<section"))
+                self.assertNotIn('id="bibliography"', article["body"])
+                refs = article["references"]
+                self.assertTrue(not refs or refs.startswith('<section id="bibliography"'))
 
 
 if __name__ == "__main__":
