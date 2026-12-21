@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "animal.json",
   "title": "Pupil Zoo animal (artifact)",
   "type": "object",
   "required": ["id", "title", "subtitle", "prefix"],

@@ -11,18 +11,16 @@ import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import h5py
-from jsonschema import Draft202012Validator
 import numpy as np
 import pandas as pd
 from PIL import Image
 from plotly.offline import get_plotlyjs
 import yaml
 
-from tools.registry import ROOT, datasets, entries, metadata
+from tools.registry import ROOT, archive_file, entries, metadata, recordings, validator
 
 EYES = ("left", "right")
-SPECIMEN = Draft202012Validator(json.loads((ROOT / "schemas/specimen.json").read_text()))
-ANIMAL = Draft202012Validator(json.loads((ROOT / "schemas/animal.json").read_text()))
+SPECIMEN, ANIMAL, RECORDING = (validator(name) for name in ("specimen", "animal", "recording"))
 # Resource files are shown by GitHub, from the published branch.
 REPOSITORY = "https://github.com/cogneuro-uit/pupil-zoo"
 
@@ -79,27 +77,19 @@ def check_frame(frame, name, channels=()):
 
 def load_recordings(collection, out, catalog):
     """Load curated previews. Builds never require the recording cache."""
-    for folder, ds in datasets(collection):
-        catalog["datasets"][ds["id"]] = ds
-        for path in sorted(folder.glob("recordings/*.yaml")):
-            r = yaml.safe_load(path.read_text())
-            rid = r["id"]
-            if (not re.fullmatch("[a-z][a-z0-9_-]*", rid) or rid == "catalog"
-                    or rid in catalog["recordings"] or rid != path.stem):
-                raise ValueError(f"Invalid or duplicate recording ID in {path}")
-            if r.get("format") not in READERS:
-                raise ValueError(f"Unknown format in {path}. Known: {sorted(READERS)}")
-            asset = ds["source"]["files"][r["file"]]
-            preview = json.loads(path.with_suffix(".json").read_text())
-            times = np.asarray(preview["time"])
-            if (not len(times) or not np.all(np.diff(times) > 0)
-                    or times[0] < r["start"] or times[-1] > r["end"]
-                    or not all(len(v) == len(times) for v in preview.values())
-                    or not set(r["eyes"]).issubset(preview)):
-                raise ValueError(f"Invalid timeline for {rid}")
-            save_script(out / f"{rid}.js", f"window.traces['{rid}']", preview)
-            r.update(asset, dataset=ds["id"])
-            catalog["recordings"][rid] = r
+    for path, r in recordings(collection):
+        RECORDING.validate(r)
+        if r["format"] not in READERS:
+            raise ValueError(f"Unknown format in {path}. Known: {sorted(READERS)}")
+        preview = json.loads(path.with_suffix(".json").read_text())
+        times = np.asarray(preview["time"])
+        if (not len(times) or not np.all(np.diff(times) > 0)
+                or times[0] < r["start"] or times[-1] > r["end"]
+                or not all(len(v) == len(times) for v in preview.values())
+                or not set(r["eyes"]).issubset(preview)):
+            raise ValueError(f"Invalid timeline for {r['id']}")
+        save_script(out / f"{r['id']}.js", f"window.traces['{r['id']}']", preview)
+        catalog["recordings"][r["id"]] = r
 
 
 def read_zoo_hdf5(file):
@@ -153,7 +143,7 @@ def read_csv(path):
 
 def export_samples(folder, item, catalog, out):
     sid = item["id"]
-    src = item.get("source")
+    src = item.get("source", {})
     samples = folder / "samples.csv"
     if not samples.exists():
         if src or not item["views"] or item["channels"]:
@@ -163,22 +153,31 @@ def export_samples(folder, item, catalog, out):
     frame = read_csv(samples)
     channels = item["channels"]
     eyes = check_frame(frame, sid, channels)
-    if src:
-        dataset, rid = src["recording"].split("/")
+    if "recording" in src:
+        rid = src["recording"]
+        if rid not in catalog["recordings"]:
+            raise ValueError(f"Unknown recording in {sid}: {rid}")
         r = catalog["recordings"][rid]
-        if r["dataset"] != dataset:
-            raise ValueError(f"Dataset mismatch in {sid}")
         stop = r["end"] + 1000 / r["sampling_rate"]
         start, end = src.get("window_ms", [r["start"], stop])
-        pad = src.get("context_ms", 0)
-        if not 0 <= start < end <= stop or not frame.time_ms.between(
-                start - pad, end + pad, inclusive="left").all():
-            raise ValueError(f"Window outside source bounds for {sid}")
-        item.update(recording=rid, start=start, end=end, pad=pad, measure=r["measure"])
+        inside = 0 <= start < end <= stop
+        item.update(recording=rid, measure=r["measure"])
+    elif src:
+        # The zoo knows nothing about an external recording beyond the window.
+        if "license" in item:
+            raise ValueError(f"{sid}: the license of an external recording goes in source.external")
+        archive_file(src["external"])
+        start, end = src["window_ms"]
+        inside = start < end
+        item["license"] = src["external"]["license"]
     else:
-        if not item.get("measure") or not item.get("license"):
-            raise ValueError(f"{sid}: specify CSV measure and license")
-        item.update(start=float(frame.time_ms.iloc[0]), end=float(frame.time_ms.iloc[-1]), pad=0)
+        start, end = float(frame.time_ms.iloc[0]), float(frame.time_ms.iloc[-1])
+    if "recording" not in src and not (item.get("measure") and item.get("license")):
+        raise ValueError(f"{sid}: specify CSV measure and license")
+    pad = src.get("context_ms", 0)
+    if src and not (inside and frame.time_ms.between(start - pad, end + pad, inclusive="left").all()):
+        raise ValueError(f"Window outside source bounds for {sid}")
+    item.update(start=start, end=end, pad=pad)
     csv = out / f"{sid}.csv"
     ordered = ["time_ms", *(f"{prefix}_{e}" for e in eyes for prefix in ("pupil", "valid")),
                *channels]
@@ -277,8 +276,8 @@ def compile_collection(root, out):
     prefixes = {a["prefix"] for a in animals.values()}
     if len(prefixes) != len(animals) or "U" in prefixes:
         raise ValueError("Each animal needs a unique prefix other than U")
-    catalog = dict(schema_version=3, repository=REPOSITORY, animals=animals,
-                   datasets={}, recordings={}, specimens=[])
+    catalog = dict(schema_version=4, repository=REPOSITORY, animals=animals,
+                   recordings={}, specimens=[])
     load_recordings(collection, out, catalog)
     seen = set()
     for path, item, body in entries(collection, "specimens/*/index.md"):

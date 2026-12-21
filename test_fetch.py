@@ -11,7 +11,7 @@ import yaml
 
 from tools.fetch import ROOT, fetch, targets
 from tools.register import register
-from tools.registry import manifest, record
+from tools.registry import write_record
 
 
 class FetchTests(unittest.TestCase):
@@ -21,28 +21,30 @@ class FetchTests(unittest.TestCase):
         self.root = Path(tmp.name)
         self.file = self.root / "input.h5"
         self.info = dict(bytes=3, sha256=hashlib.sha256(b"abc").hexdigest(),
-                         url="https://example.org/input.h5")
+                         url="https://example.org/study", download="https://example.org/input.h5")
 
     def test_resolve_recording_and_aliases(self):
         registry = ROOT / "collection"
         result = targets(registry, "SB-001")
         self.assertEqual(result, targets(registry, "eyelink_02"))
         self.assertEqual(result, targets(registry, "PZ0201"))
-        self.assertEqual(list(result), [("artifact-recordings", "eyelink_02.h5")])
-        files = manifest(registry / "datasets/artifact-recordings/manifest.yaml")["files"]
-        self.assertEqual(len(targets(registry, "artifact-recordings")), len(files))
+        self.assertEqual(list(result), [("eyelink_02", "eyelink_02.h5")])
+        self.assertEqual(len(targets(registry, None)), len(list((registry / "recordings").glob("*.yaml"))))
         with self.assertRaisesRegex(ValueError, "Unknown"):
             targets(registry, "ERD-99999")
 
-    def test_other_archive(self):
-        path = self.root / "manifest.yaml"
-        data = dict(provider="https", version="2026", files={"input.h5": self.info})
-        path.write_text(yaml.safe_dump(data))
-        self.assertEqual(manifest(path)["files"]["input.h5"]["url"], self.info["url"])
-        data["files"]["../outside"] = self.info
-        path.write_text(yaml.safe_dump(data))
-        with self.assertRaisesRegex(ValueError, "filename"):
-            manifest(path)
+    def test_resolve_external_recording(self):
+        source = dict(external=dict(self.info, file="rec.h5", format="zoo-hdf5", license="CC0"),
+                      window_ms=[0, 1])
+        write_record(self.root / "collection/specimens/B-111/index.md",
+                     dict(id="B-111", animals=[], source=source))
+        self.assertEqual(targets(self.root / "collection", "B-111"),
+                         {("B-111", "rec.h5"): source["external"]})
+
+    def test_without_direct_download(self):
+        del self.info["download"]
+        with self.assertRaisesRegex(ValueError, "example.org/study"):
+            fetch(self.file, self.info)
 
     @patch("tools.fetch.urlopen")
     def test_status_and_verified_cache_do_not_use_network(self, open_url):
@@ -55,7 +57,7 @@ class FetchTests(unittest.TestCase):
     def test_corrupt_download_preserves_prior_file(self, open_url):
         self.file.write_bytes(b"old")
         response = BytesIO(b"bad")
-        response.geturl = lambda: self.info["url"]
+        response.geturl = lambda: self.info["download"]
         open_url.return_value = response
         with self.assertRaisesRegex(ValueError, "mismatch"):
             fetch(self.file, self.info)
@@ -90,23 +92,26 @@ class RegisterTests(unittest.TestCase):
             response.geturl = lambda: url
             return response
         with patch("tools.register.urlopen", respond), patch("tools.fetch.urlopen", respond):
-            return register("zoo", 7, self.root / "collection", self.root / "cache")
+            return register(7, self.root / "collection", self.root / "cache")
 
     def test_register_and_update(self):
-        first = self.run_register(self.item(1, [1]))
-        fields, body = record(self.root / "collection/datasets/zoo/index.md")
-        self.assertEqual((fields["doi"], fields["authors"], fields["ownership"]),
-                         ("10.1/x.7", ["A B"], "zoo"))
-        self.assertEqual(body, "One\n\nTwo & three")
-        (self.root / "cache/zoo/r1.h5").unlink()
-        second = self.run_register(self.item(2, [1, 2]))
-        self.assertEqual(second["version"], 2)
-        self.assertEqual(second["files"]["r1.h5"], first["files"]["r1.h5"])
-        self.assertFalse((self.root / "cache/zoo/r1.h5").exists())
-        self.assertEqual(second["files"]["r2.h5"]["sha256"],
+        recordings = self.root / "collection/recordings"
+        version, updated = self.run_register(self.item(1, [1]))
+        self.assertEqual((version, updated), (1, ["r1"]))
+        first = yaml.safe_load((recordings / "r1.yaml").read_text())
+        self.assertEqual((first["url"], first["authors"], first["format"]),
+                         ("https://doi.org/10.1/x.7", ["A B"], "zoo-hdf5"))
+        first["tracker"] = "Curated by hand"
+        (recordings / "r1.yaml").write_text(yaml.safe_dump(first, sort_keys=False))
+        (self.root / "cache/r1/r1.h5").unlink()
+        version, updated = self.run_register(self.item(2, [1, 2]))
+        self.assertEqual((version, updated), (2, ["r1", "r2"]))
+        self.assertEqual(yaml.safe_load((recordings / "r1.yaml").read_text()), first)
+        self.assertFalse((self.root / "cache/r1/r1.h5").exists())
+        self.assertEqual(yaml.safe_load((recordings / "r2.yaml").read_text())["sha256"],
                          hashlib.sha256(b"defg").hexdigest())
 
     def test_reject_corrupt_download(self):
         with self.assertRaisesRegex(ValueError, "mismatch"):
             self.run_register(self.item(1, [1], md5="0" * 32))
-        self.assertFalse((self.root / "collection/datasets/zoo/manifest.yaml").exists())
+        self.assertFalse((self.root / "collection/recordings/r1.yaml").exists())

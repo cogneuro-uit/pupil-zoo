@@ -1,16 +1,13 @@
-tracker: EyeLink Portable Duo
-sampling_rate: 1000.0
+id: eyelink_03
 description: attention task, both eyes; 5 min late in a session with bursts of comb artifacts
   in the right eye
-id: eyelink_03
-format: zoo-hdf5
-file: eyelink_03.h5
-source_sha256: 5482db097ca203e260c043dad1f51f29cd2224f91120e4ee3c9656bd230149ce
-scope: excerpt
+tracker: EyeLink Portable Duo
+sampling_rate: 1000.0
 measure: Pupil area (a.u.)
 eyes:
 - left
 - right
+scope: excerpt
 start: 0.0
 end: 315000.0
 samples: 315001
@@ -27,3 +24,13 @@ channels:
   gaze_y_right:
     label: Gaze y (right)
     unit: px (screen 1920 × 1200)
+file: eyelink_03.h5
+format: zoo-hdf5
+url: https://doi.org/10.6084/m9.figshare.35397454
+download: https://ndownloader.figshare.com/files/72877753
+bytes: 2948984
+sha256: 4e314b1c6f439d8d1fa909da644a0101f0533dcc9c3e6b0042a8e09c017f93e4
+license: CC BY 4.0
+authors:
+- Matthias Mittner
+source_sha256: 5482db097ca203e260c043dad1f51f29cd2224f91120e4ee3c9656bd230149ce

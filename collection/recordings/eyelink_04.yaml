@@ -1,0 +1,23 @@
+id: eyelink_04
+description: attention task, both eyes; a whole session (39 min) in which the ratio between
+  the eyes drifts; downsampled, bad samples masked
+tracker: EyeLink Portable Duo
+sampling_rate: 100.0
+measure: Pupil area (a.u.)
+eyes:
+- left
+- right
+scope: session
+start: 4.5
+end: 2314391.5
+samples: 231440
+file: eyelink_04.h5
+format: zoo-hdf5
+url: https://doi.org/10.6084/m9.figshare.35397454
+download: https://ndownloader.figshare.com/files/72773320
+bytes: 1368557
+sha256: 22491f3a2516bebc4d3cb1eff3bdf0cfc9fe364d23675342a8c6937cb303692b
+license: CC BY 4.0
+authors:
+- Matthias Mittner
+source_sha256: a00c02773b96a7d399f1fd70c16e13419ce9aab186084b11bb98089a76a1c082

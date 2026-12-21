@@ -1,22 +1,22 @@
-# Pupil Zoo catalog v3
+# Pupil Zoo catalog v4
 
 A client reads `data/catalog.json` relative to the website, or `catalog.json`
 at the root of the downloaded collection ZIP. Resolve file names relative to
 the manifest. Both representations use the same UTF-8 JSON. Check
-`schema_version` before reading. Version 3 clients can ignore additional fields.
+`schema_version` before reading. Version 4 clients can ignore additional fields.
 
 | Field | Meaning |
 |---|---|
 | `animals` | Dictionary keyed by permanent ID, with title, subtitle, aliases and the article as markdown in `description`. `resources` maps resource IDs to title, description, kind, optional language and author, and `url`. Files in the repository also have `file`, `raw` and, for notebooks, `viewer`. |
 | `repository` | URL of the zoo's source repository. |
-| `datasets` | Citation, ownership, license and source manifest with version and file locations. |
-| `recordings` | Dictionary keyed by recording ID. Includes dataset ID, file `format` (`zoo-hdf5` or a third-party format), measurement units, processing notes, sampling rate in Hz and remote file details. |
-| `specimens` | Array of observations with stable `id`, `animals`, `kind`, `recording` (nullable) and `views`. |
+| `recordings` | Dictionary keyed by recording ID. Each is a file in a public archive: `file`, `format` (`zoo-hdf5` or a third-party format), citable landing page `url`, direct `download`, `bytes`, `sha256`, `license` and `authors`. Also includes measurement units, processing notes and sampling rate in Hz. |
+| `specimens` | Array of observations with stable `id`, `animals`, `kind`, `recording` (nullable), `source` (nullable) and `views`. |
 
-Version 3 links corrections as artifact resources instead of including
-processed traces. Version 2
-separated local specimens from remote recordings. Resolve recording assets
-via their absolute `url`. Only the specimen assets are in the ZIP.
+Version 4 drops datasets: each recording carries its own archive details,
+and `url` is the landing page, with the file at `download`. Version 3 links
+corrections as artifact resources instead of including processed traces.
+Version 2 separated local specimens from remote recordings. Only the
+specimen assets are in the ZIP.
 Animal-specific accession numbers such as `SB-001` replace the original
 identifiers. Accept entries from `aliases` when resolving existing links.
 
@@ -28,6 +28,10 @@ animal and negative for another. Never parse meaning from specimen numbers.
   units. For a parent recording, extract timestamps in the half-open interval
   `[start - pad, end + pad)` milliseconds on that recording’s clock. Standalone
   snippets use their first and last sample centers as display bounds.
+- A specimen cut from a file outside the catalog has `recording: null` and
+  the file in `source.external`, with the same archive details as a
+  recording (`authors` optional). `start`, `end` and `pad` are on that
+  file’s clock, and the specimen’s `license` is the file’s license.
 - An `image` specimen has one or more views and no numerical asset. It must
   be excluded from numerical benchmarks. Figures can also accompany traces.
 - Each recording, trace or figure has `file`, `bytes` and `sha256`.

@@ -22,7 +22,7 @@ class TestCollection(unittest.TestCase):
         cls.specimens = cls.catalog["specimens"]
 
     def test_catalog(self):
-        seed = [s for s in self.specimens if s.get("source", {}).get("recording","").startswith("artifact-recordings/")]
+        seed = [s for s in self.specimens if s["recording"] in self.recordings]
         self.assertEqual(len({s["recording"] for s in seed}), 7)
         self.assertEqual(len({s["id"] for s in seed}), 27)
         self.assertEqual({s["id"] for s in seed if s["control"]},
@@ -65,7 +65,7 @@ class TestCollection(unittest.TestCase):
     def test_cached_recordings(self):
         count = 0
         for key, r in self.recordings.items():
-            file = DATA.parents[1] / "data/recordings" / r["dataset"] / r["file"]
+            file = DATA.parents[1] / "data/recordings" / key / r["file"]
             if not file.exists():
                 continue
             count += 1

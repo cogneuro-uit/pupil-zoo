@@ -5,7 +5,7 @@ animals:
   role: example
 eye: right
 source:
-  recording: artifact-recordings/eyelink_03
+  recording: eyelink_03
   window_ms:
   - 178500.0
   - 179500.0

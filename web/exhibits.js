@@ -6,7 +6,7 @@ function escapeText(text) {
 }
 const guideData = JSON.parse(JSON.stringify(catalog), (_, value) =>
   typeof value === "string" ? escapeText(value) : value);
-const {animals, recordings, specimens, datasets} = guideData;
+const {animals, recordings, specimens} = guideData;
 const byId = id => specimens.find(s => s.id === id || s.aliases?.includes(id));
 const windowsFor = id => specimens.filter(s => s.recording === id).sort((a,b) => a.start - b.start);
 const exampleOf = (s, id) => s.animals.some(a => a.id === id && a.role === "example");
@@ -115,12 +115,13 @@ function details(id, selected) {
   const s = overview ? windowsFor(id).find(w => w.id === selected) || windowsFor(id)[0] : byId(id);
   if (!s) return specimensPage();
   const r = recordings[s.recording];
+  const external = s.source?.external;
   const entry = animalFor(s);
   const item = overview ? r : s;
   const hasTrace = s.kind === "trace";
   const name = overview ? r.file : titleOf(s);
   const rate = (r || s).sampling_rate;
-  const meta = overview ? [r.tracker, rate + " Hz", duration(r.end - r.start), datasets[r.dataset].authors.join(", ")]
+  const meta = overview ? [r.tracker, rate + " Hz", duration(r.end - r.start), r.authors.join(", "), r.license]
     : [trackerOf(s), rate && rate + " Hz", span(s), s.contributor, s.license].filter(Boolean);
   const labels = s.animals.map(a => `<a href="#animal/${a.id}">${animals[a.id].title}${a.role === "example" ? "" : " · " + a.role}</a>`);
   const other = specimens.filter(x => x.id !== s.id && (!r || x.recording !== r.id) &&
@@ -141,10 +142,14 @@ function details(id, selected) {
     ${overview ? `<div class="actions downloads">
         <a class="ticket" href="#specimen/${s.id}">Open ${s.id} <span>→</span></a>${recordingDownload(r)}${readingLink(r)}</div>
       <h2>Specimens in this recording</h2>${gallery(windowsFor(r.id), s.id)}` : `
-      ${hasTrace ? `<div class="actions downloads">${download(s, "Snippet CSV", true)}</div>` : ""}
+      ${hasTrace ? `<div class="actions downloads">${download(s, "Snippet CSV", true)}${external ? recordingDownload(external) : ""}</div>` : ""}
       ${r ? `<p class="source"><strong>Source</strong> ${r.file} · ${r.tracker} · ${duration(r.end - r.start)} ·
         <a href="#recording/${r.id}/${s.id}">Whole recording →</a> ·
-        <a href="${r.url}">${fileType(r)} ↓</a> <small>${size(r.bytes)}</small> · ${readingLink(r)}</p>` : ""}
+        <a href="${fileHref(r)}">${fileType(r)} ↓</a> <small>${size(r.bytes)}</small> · ${readingLink(r)}</p>` : ""}
+      ${external ? `<p class="source"><strong>Source</strong> ${[external.file, external.description].filter(Boolean).join(" · ")} ·
+        <a href="${external.url}">Archive ↗</a> · <a href="${fileHref(external)}">${fileType(external)} ↓</a>
+        <small>${size(external.bytes)}</small> · ${readingLink(external)}<br>
+        <small>The snippet's times are on this recording's clock.</small></p>` : ""}
       ${other.length ? '<h2>More of this artifact</h2>' + gallery(other) : ""}
       ${r ? `<details class="also"><summary>Also in ${r.file} (${windowsFor(r.id).length})</summary>
         ${gallery(windowsFor(r.id), s.id)}</details>` : ""}`}
@@ -180,14 +185,16 @@ function fileType(r) {
   const type = r.file.split(".").pop().toLowerCase();
   return type === "h5" ? "HDF5" : type.toUpperCase();
 }
+// Archive files have a citable landing page (url) and, usually, a direct download.
+const fileHref = f => f.download || f.url;
 const recordingDownload = r =>
-  `<a class="button" href="${r.url}">Recording ${fileType(r)} ↓ <small>${size(r.bytes)}</small></a>`;
+  `<a class="button" href="${fileHref(r)}">Recording ${fileType(r)} ↓ <small>${size(r.bytes)}</small></a>`;
 
 // The reading guide covers the zoo's own format. Other formats keep their
-// original documentation, which the dataset page links to.
-function readingLink(r) {
-  return r.format === "zoo-hdf5" ? '<a href="#reading">How to read the data</a>'
-    : `<a href="${datasets[r.dataset].url}">Format documentation</a>`;
+// original documentation, which the archive page links to.
+function readingLink(f) {
+  return f.format === "zoo-hdf5" ? '<a href="#reading">How to read the data</a>'
+    : `<a href="${f.url}">Format documentation</a>`;
 }
 
 function readingPage() {
@@ -219,11 +226,12 @@ function readingPage() {
   }
 }
 
-// Recordings are the specimens' sources, listed by file under their dataset.
+// Recordings are the specimens' sources, each linked to its archive.
 function recordingRow(r) {
   return `<div class="record"><a href="#recording/${r.id}"><strong>${r.file}</strong></a>
-    <span>${r.tracker} · ${duration(r.end - r.start)} · ${r.sampling_rate} Hz · ${windowsFor(r.id).length} specimens</span>
-    <a href="${r.url}">${fileType(r)} ↓</a></div>`;
+    <span>${r.tracker} · ${duration(r.end - r.start)} · ${r.sampling_rate} Hz · ${windowsFor(r.id).length} specimens
+      · ${r.authors.join(", ")} · ${r.license}</span>
+    <a href="${r.url}">Archive ↗</a><a href="${fileHref(r)}">${fileType(r)} ↓</a></div>`;
 }
 
 function specimensPage() {
@@ -241,9 +249,7 @@ function specimensPage() {
       <div class="actions">${specimens.length ? download(catalog.bundle, "Specimens ZIP") : ""}
         <a class="button" href="data/catalog.json" download>Manifest &amp; checksums ↓</a></div>
       ${sources.some(r => r.format === "zoo-hdf5") ? '<p><a href="#reading">Read zoo HDF5 files in Python, MATLAB or R →</a></p>' : ""}
-      ${Object.values(datasets).map(ds => `<h3><a href="${ds.url}">${ds.title}</a></h3>
-        <p class="meta">${ds.authors.join(", ")} · ${ds.license}</p><p>${ds.description}</p>
-        <div class="records">${sources.filter(r => r.dataset === ds.id).map(recordingRow).join("")}</div>`).join("")}`)}`;
+      ${sources.length ? `<h3>Recordings</h3><div class="records">${sources.map(recordingRow).join("")}</div>` : ""}`)}`;
   thumbnails(main);
 }
 

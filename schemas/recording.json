@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "recording.json",
+  "title": "Pupil Zoo recording",
+  "type": "object",
+  "$ref": "archive-file.json",
+  "required": ["id", "authors", "description", "tracker", "sampling_rate", "measure", "eyes",
+               "scope", "start", "end", "samples"],
+  "unevaluatedProperties": false,
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$", "not": {"const": "catalog"}},
+    "tracker": {"type": "string", "minLength": 1},
+    "sampling_rate": {"type": "number", "exclusiveMinimum": 0},
+    "measure": {"type": "string", "minLength": 1},
+    "eyes": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["left", "right"]}},
+    "scope": {"enum": ["session", "excerpt"]},
+    "start": {"type": "number"},
+    "end": {"type": "number"},
+    "samples": {"type": "integer", "minimum": 2},
+    "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "channels": {"$ref": "specimen.json#/properties/channels"}
+  }
+}

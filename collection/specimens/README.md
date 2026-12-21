@@ -41,17 +41,41 @@ figures remain available in full and for side-by-side inspection.
 - For standalone snippets include `measure` and `license` in
   the front matter. For example, `measure: Pupil diameter (mm)`. Include
   `tracker`, `sampling_rate` in Hz and `contributor` when known.
-- For an excerpt from a registered recording, add the following front matter.
-  Include all samples in the half-open interval from start minus context to
-  end plus context. Use the parent recording's clock. Multiple specimens
-  can reference the same recording. For long effects choose representative
-  excerpts and use the parent timeline to show the full time course.
+- For an excerpt from a [registered recording](../recordings/README.md),
+  add the following front matter. Include all samples in the half-open
+  interval from start minus context to end plus context. Use the parent
+  recording's clock. Multiple specimens can reference the same recording.
+  For long effects choose representative excerpts and use the parent
+  timeline to show the full time course.
 
 ```yaml
 source:
-  recording: example-study/session_01
+  recording: session_01
   window_ms: [1200, 2100]
   context_ms: 300
+```
+
+- For an excerpt from a file in someone else's archive, reference the file
+  under `source.external` instead, following
+  [archive-file.json](../../schemas/archive-file.json). `window_ms` is
+  required and on that file's clock. Give `measure` and, when known,
+  `tracker` and `sampling_rate` as for standalone snippets. The license of
+  the file is the license of the specimen, so leave out `license`. `download`
+  and `description` are optional.
+
+```yaml
+source:
+  external:
+    url: https://doi.org/10.6084/m9.figshare.123   # citable landing page
+    download: https://ndownloader.figshare.com/files/456
+    file: rec.h5
+    bytes: 52341234
+    sha256: 59d09d92ebd0cd6c75022e8dfee3810ecbbd9ed5b8fbeb93ed06e027e1f50aa9
+    format: zoo-hdf5
+    license: CC-BY-4.0
+    description: 1 h attention task, both eyes
+  window_ms: [12300, 12900]
+  context_ms: 2000
 ```
 
 Use `time_ms,pupil_left,valid_left,pupil_right,valid_right` as CSV columns.

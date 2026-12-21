@@ -7,6 +7,7 @@ import tempfile
 import unittest
 from zipfile import ZipFile
 
+from jsonschema import ValidationError
 from PIL import Image
 import yaml
 
@@ -23,7 +24,7 @@ class TestSources(unittest.TestCase):
         self.collection = self.root / "collection"
         shutil.copytree(ROOT / "collection/animals", self.collection / "animals")
 
-    def specimen(self, sid, *, figure=False, trace=False, animal="blink"):
+    def specimen(self, sid, *, figure=False, trace=False, animal="blink", source=None):
         folder = self.collection / "specimens" / sid
         folder.mkdir(parents=True)
         labels = [{"id": animal, "role": "example"}] if animal else []
@@ -37,6 +38,9 @@ class TestSources(unittest.TestCase):
             fields.update(measure="Diameter (mm)", license="Test only")
             (folder / "samples.csv").write_text(
                 "time_ms,pupil_left,valid_left\n0,3.2,1\n1,,0\n2,3.1,1\n")
+        if source:
+            fields.pop("license", None)
+            fields["source"] = source
         (folder / "index.md").write_text("---\n" + yaml.safe_dump(fields) + "---\n\nObservation\n")
         return folder
 
@@ -105,9 +109,44 @@ channels:
         with self.assertRaisesRegex(ValueError, "Duplicate ID"):
             compile_collection(self.root, self.out)
 
+    def external(self, **changes):
+        source = dict(external=dict(url="https://doi.org/10.1/x", download="https://example.org/rec.h5",
+                                    file="rec.h5", bytes=10, sha256="0" * 64, format="zoo-hdf5",
+                                    license="CC-BY-4.0"),
+                      window_ms=[1.0, 2.0], context_ms=1.0)
+        source.update(changes)
+        return source
+
+    def test_external_recording(self):
+        self.specimen("B-111", trace=True, source=self.external())
+        item = compile_collection(self.root, self.out)["specimens"][0]
+        self.assertEqual((item["start"], item["end"], item["pad"]), (1.0, 2.0, 1.0))
+        self.assertEqual((item["recording"], item["license"]), (None, "CC-BY-4.0"))
+        self.assertEqual(item["source"]["external"]["file"], "rec.h5")
+
+    def test_reject_recording_and_external(self):
+        self.specimen("B-111", trace=True, source=self.external(recording="eyelink_02"))
+        with self.assertRaises(ValidationError):
+            compile_collection(self.root, self.out)
+
+    def test_reject_external_without_license_or_window(self):
+        source = self.external()
+        del source["external"]["license"]
+        self.specimen("B-111", trace=True, source=source)
+        self.specimen("B-222", trace=True, source={k: v for k, v in self.external().items() if k != "window_ms"})
+        for sid in ("B-111", "B-222"):
+            with self.subTest(sid), self.assertRaises(ValidationError):
+                compile_collection(self.root, self.out / sid)
+            shutil.rmtree(self.collection / "specimens" / sid)
+
+    def test_reject_external_outside_window(self):
+        self.specimen("B-111", trace=True, source=self.external(window_ms=[1.5, 2.0], context_ms=0.0))
+        with self.assertRaisesRegex(ValueError, "outside source bounds"):
+            compile_collection(self.root, self.out)
+
     def test_reject_format_without_reader(self):
-        shutil.copytree(ROOT / "collection/datasets", self.collection / "datasets")
-        path = self.collection / "datasets/artifact-recordings/recordings/eyelink_02.yaml"
+        shutil.copytree(ROOT / "collection/recordings", self.collection / "recordings")
+        path = self.collection / "recordings/eyelink_02.yaml"
         path.write_text(path.read_text().replace("format: zoo-hdf5", "format: edf"))
         with self.assertRaisesRegex(ValueError, "Unknown format"):
             compile_collection(self.root, self.out)
@@ -115,14 +154,14 @@ channels:
     def test_checked_in_catalog(self):
         compile_collection(ROOT, self.out)
         catalog = json.loads((self.out / "catalog.json").read_text())
-        self.assertEqual(catalog["schema_version"], 3)
+        self.assertEqual(catalog["schema_version"], 4)
         self.assertEqual(catalog["animals"]["blink"]["title"], "Blink")
         self.assertEqual(catalog["animals"]["slow-blink"]["title"], "Slow blink")
         self.assertEqual(catalog["animals"]["eye-ratio-drift"]["prefix"], "ERD")
         self.assertNotIn("drift", catalog["animals"])
         self.assertFalse(list(self.out.glob("*.h5")))
-        for dataset in catalog["datasets"].values():
-            self.assertEqual(dataset["access"], "public")
+        for r in catalog["recordings"].values():
+            self.assertTrue(r["license"] and r["authors"] and r["download"].startswith("https://"))
 
 
 class TestResources(unittest.TestCase):
