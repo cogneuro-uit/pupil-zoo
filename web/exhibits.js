@@ -73,12 +73,12 @@ function previewCard(key, entry, items, scale, query) {
 function resourceBox(entry) {
   const items = Object.values(entry.resources || {});
   const link = (href, label) => `<a href="${href}" target="_blank" rel="noopener">${label}</a>`;
-  return items.length ? `<section class="resources"><h2>Code &amp; resources</h2><div class="resource-list">${items.map(r => `
-    <div class="card resource"><div><p class="label">${[r.kind, r.language].filter(Boolean).join(" · ")}</p>
-      <h3>${r.title}</h3><p>${r.description}</p>${r.author ? `<small>By ${r.author}</small>` : ""}</div>
-      <p class="links">${[link(r.url, r.file ? "View on GitHub ↗" : "Open ↗"), r.viewer && link(r.viewer, "nbviewer ↗"),
-        r.raw && link(r.raw, "Raw file ↗")].filter(Boolean).join("")}</p>
-    </div>`).join("")}</div></section>` : "";
+  return items.length ? `<section class="resources"><h3>Code &amp; resources</h3>${items.map(r => `
+    <div class="resource"><p class="label">${[r.kind, r.language, r.author].filter(Boolean).join(" · ")}</p>
+      <p class="title">${link(r.url, r.title + " ↗")}</p><p>${r.description}</p>
+      ${r.viewer || r.raw ? `<p class="links">${[r.viewer && link(r.viewer, "nbviewer ↗"),
+        r.raw && link(r.raw, "raw file ↗")].filter(Boolean).join(" · ")}</p>` : ""}
+    </div>`).join("")}</section>` : "";
 }
 
 // Articles are rendered from markdown at build time, with raw HTML disabled.
@@ -95,8 +95,8 @@ function animalPage(key) {
       ${s ? `<figure class="example">${s.kind === "trace" ? plotPanel(s, s, false, true) : preview(s, s.id)}
         <figcaption><a href="#specimen/${s.id}">${s.id} · ${s.kind === "trace" ? "open for signals and data" : "open the specimen"} →</a></figcaption>
       </figure>` : ""}</div>
-    ${resourceBox(entry)}
     <article class="article">${article(key).body}</article>
+    ${resourceBox(entry)}
     <h2>Specimens</h2>${examples.length ? gallery(examples, s?.id) : "<p>No specimens yet.</p>"}
     ${comparisons.length ? "<h3>Comparisons</h3>" + gallery(comparisons) : ""}
     ${animals[entry.related] ? `<p><strong>Look again:</strong> <a href="#animal/${entry.related}">${animals[entry.related].title} →</a></p>` : ""}

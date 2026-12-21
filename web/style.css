@@ -200,11 +200,12 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .example img {width:100%;border-radius:12px}
 .example figcaption {font-size:15px;margin-top:8px}
 @media(min-width:900px){.intro {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.resources {margin:34px 0 10px}
-.resource-list {display:grid;gap:14px}
-.resource {display:grid;grid-template-columns:1fr auto;gap:8px 28px;align-items:start}
-.resource .links {display:flex;flex-direction:column;gap:6px;margin:6px 0 0;white-space:nowrap}
-@media (max-width:600px) {.resource {grid-template-columns:1fr} .resource .links {flex-direction:row;flex-wrap:wrap;gap:6px 16px}}
-.resource:hover {transform:none;box-shadow:0 5px #d8d1b7}
-.resource h3 {margin:6px 0}
-.resource p {font-size:16px}
+.resources {max-width:760px;margin:40px 0 0;line-height:1.5}
+.resources h3 {margin:0 0 4px}
+.resource {padding:14px 0;border-top:1px solid #d8d1b7}
+.resource:last-child {border-bottom:1px solid #d8d1b7}
+.resource p {margin:0;font-size:16px}
+.resource .label {font-size:12px}
+.resource .title {font-size:19px;font-weight:700;margin:4px 0 2px}
+.resource .links {font-size:15px;margin-top:4px}
+.resources + h2 {margin-top:44px}
