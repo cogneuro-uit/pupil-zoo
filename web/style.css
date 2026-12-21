@@ -201,6 +201,10 @@ footer {margin:46px 0 24px;border-top:1px solid #d0d0b9;padding-top:20px;font-si
 .example figcaption {font-size:15px;margin-top:8px}
 @media(min-width:900px){.intro {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .resources {margin:34px 0 10px}
+.resource-list {display:grid;gap:14px}
+.resource {display:grid;grid-template-columns:1fr auto;gap:8px 28px;align-items:start}
+.resource .links {display:flex;flex-direction:column;gap:6px;margin:6px 0 0;white-space:nowrap}
+@media (max-width:600px) {.resource {grid-template-columns:1fr} .resource .links {flex-direction:row;flex-wrap:wrap;gap:6px 16px}}
 .resource:hover {transform:none;box-shadow:0 5px #d8d1b7}
 .resource h3 {margin:6px 0}
 .resource p {font-size:16px}
