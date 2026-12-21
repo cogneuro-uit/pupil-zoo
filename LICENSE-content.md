@@ -9,4 +9,4 @@ states other terms. This covers the articles, specimens, figures and
 documentation in `collection/`, `docs/` and `web/`. Contributed specimens
 and figures name their own credit and license, and those terms apply to them.
 
-Datasets name their own authors and license in `collection/datasets/`.
+Recordings name their own authors and license in `collection/recordings/`.

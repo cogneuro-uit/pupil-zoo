@@ -115,5 +115,5 @@ recording with the time windows of its specimens.
 
 ## Credit
 
-The website and the archive page of each dataset name its authors,
-license and DOI. Please cite the dataset you used.
+The website and the archive page of each recording name its authors,
+license and DOI. Please cite the recordings you used.

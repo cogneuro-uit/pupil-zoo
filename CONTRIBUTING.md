@@ -7,7 +7,7 @@ us which software, filtering and axis settings make the pattern easiest to see.
 
 Check the image itself, filename and metadata for identifying information
 before posting. Only share material you have permission to make public.
-Give credit and reuse terms for each figure and dataset separately.
+Give credit and reuse terms for each figure and recording separately.
 A description alone is welcome.
 
 The offline form previews a PNG or JPEG and saves a Markdown draft with
@@ -24,7 +24,7 @@ when creating a GitHub issue.
    annotations change. Record old IDs under `aliases`.
 2. Add a [specimen record](collection/specimens/README.md). Include only material
    cleared for public sharing. For a parent recording, follow the
-   [dataset guide](collection/datasets/README.md).
+   [recording guide](collection/recordings/README.md).
 3. Use established names such as Blink and Slow blink where they fit.
    A blink has recognizable closing and reopening flanks. A gap alone
    may need to stay unidentified. For a new animal, choose a short name
