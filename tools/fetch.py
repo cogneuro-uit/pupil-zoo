@@ -1,45 +1,33 @@
-"""Download public originals by specimen, recording or dataset ID."""
+"""Download public originals by specimen or recording ID."""
 import argparse
 from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
 
-import yaml
-
 if __package__:
-    from .registry import ROOT, datasets, entries, metadata, https_url
+    from .registry import ROOT, archive_file, entries, metadata, https_url, recordings
 else:
-    from registry import ROOT, datasets, entries, metadata, https_url
+    from registry import ROOT, archive_file, entries, metadata, https_url, recordings
 
 
 def targets(collection, query):
-    """A dataset selects every asset, a specimen selects only its parent."""
-    selected = {}
-    recordings = {}
-    for folder, ds in datasets(collection):
-        files = ds["source"]["files"]
-        if query is None or query == ds["id"]:
-            selected.update({(ds["id"], name): f for name, f in files.items()})
-        for path in sorted(folder.glob("recordings/*.yaml")):
-            r = yaml.safe_load(path.read_text())
-            if path.stem != r["id"] or r["id"] in recordings:
-                raise ValueError(f"Invalid or duplicate recording ID in {path}")
-            recordings[r["id"]] = (ds["id"], files[r["file"]])
-    if selected:
-        return selected
+    """Files by cache folder and name. A specimen selects the recording it was cut from."""
+    files = {r["id"]: r for _, r in recordings(collection)}
+    if query is None:
+        return {(rid, r["file"]): r for rid, r in files.items()}
     for _, specimen, _ in entries(collection, "specimens/*/index.md"):
         if query in [specimen["id"], *specimen.get("aliases", [])]:
-            if "source" not in specimen:
+            source = specimen.get("source")
+            if not source:
                 raise ValueError(f"{query} has no parent recording")
-            dataset, query = specimen["source"]["recording"].split("/")
-            if recordings[query][0] != dataset:
-                raise ValueError(f"Unknown recording in {dataset}")
+            if "external" in source:
+                return {(specimen["id"], source["external"]["file"]): archive_file(source["external"])}
+            query = source["recording"]
             break
-    if query not in recordings:
-        raise ValueError(f"Unknown specimen, recording or dataset: {query}")
-    dataset, asset = recordings[query]
-    return {(dataset, asset["file"]): asset}
+    if query not in files:
+        raise ValueError(f"Unknown specimen or recording: {query}")
+    return {(query, files[query]["file"]): files[query]}
 
 
 def matches(path, info):
@@ -71,22 +59,24 @@ def fetch(path, info, status=False):
         return "verified"
     if status:
         return "mismatch" if path.exists() else "missing"
-    download(info["url"], path, info["bytes"], lambda temp: matches(temp, info))
+    if "download" not in info:
+        raise ValueError(f"No direct download for {path.name}. Get it from {info['url']}")
+    download(info["download"], path, info["bytes"], lambda temp: matches(temp, info))
     return "downloaded and verified"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("id", nargs="?", help="e.g. SB-001, eyelink_02, artifact-recordings")
-    parser.add_argument("--all", action="store_true", help="Fetch every registered source file")
+    parser.add_argument("id", nargs="?", help="e.g. SB-001 or eyelink_02")
+    parser.add_argument("--all", action="store_true", help="Fetch every registered recording")
     parser.add_argument("--status", action="store_true", help="Only check the local cache")
     parser.add_argument("--cache", type=Path, default=ROOT / "data/recordings")
     args = parser.parse_args()
     if (args.id and args.all) or not (args.id or args.all or args.status):
         parser.error("Choose an ID, --all or --status")
     try:
-        for (dataset, name), info in targets(ROOT / "collection", args.id).items():
-            path = args.cache / dataset / name
+        for (folder, name), info in targets(ROOT / "collection", args.id).items():
+            path = args.cache / folder / name
             print(f"{path} ({info['bytes']:,} B)", flush=True)
             print(" ", fetch(path, info, args.status), flush=True)
     except (ValueError, OSError, KeyError) as exc:

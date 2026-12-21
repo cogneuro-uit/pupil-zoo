@@ -1,0 +1,23 @@
+id: eyelink_01
+description: n-back task (black screen, bright room), both eyes; 3.5 min of a session with many
+  blinks
+tracker: EyeLink (desktop mount)
+sampling_rate: 1000.0
+measure: Pupil area (a.u.)
+eyes:
+- left
+- right
+scope: excerpt
+start: 0.0
+end: 208000.0
+samples: 208001
+file: eyelink_01.h5
+format: zoo-hdf5
+url: https://doi.org/10.6084/m9.figshare.35397454
+download: https://ndownloader.figshare.com/files/72773311
+bytes: 778779
+sha256: 43add28c39cfbb6fc6cdbf1d14e37811e88fdf72f5a7b35f7b5b08197b52b61f
+license: CC BY 4.0
+authors:
+- Matthias Mittner
+source_sha256: d4b43ed814cdcad93ad104ac92f2ceedafce1f496fdeeffcd9aa1437811cf359

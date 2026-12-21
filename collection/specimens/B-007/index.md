@@ -7,7 +7,7 @@ animals:
   role: comparison
 eye: both
 source:
-  recording: artifact-recordings/eyelink_09
+  recording: eyelink_09
   window_ms:
   - 231860.0
   - 232470.0

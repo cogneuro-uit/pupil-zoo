@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "archive-file.json",
+  "title": "A file in a public research archive",
+  "type": "object",
+  "required": ["url", "file", "bytes", "sha256", "format", "license"],
+  "properties": {
+    "url": {"type": "string", "pattern": "^https://", "description": "Citable landing page"},
+    "download": {"type": "string", "pattern": "^https://", "description": "Direct file download"},
+    "file": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]*$"},
+    "bytes": {"type": "integer", "minimum": 1},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "format": {"type": "string", "minLength": 1},
+    "license": {"type": "string", "minLength": 1},
+    "authors": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "description": {"type": "string"}
+  }
+}

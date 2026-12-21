@@ -1,0 +1,23 @@
+id: eyelink_06
+description: attention task, both eyes; the first 7 min of a session in which the larger eye
+  switches twice; downsampled, bad samples masked
+tracker: EyeLink Portable Duo
+sampling_rate: 100.0
+measure: Pupil area (a.u.)
+eyes:
+- left
+- right
+scope: excerpt
+start: 4.5
+end: 398494.5
+samples: 39850
+file: eyelink_06.h5
+format: zoo-hdf5
+url: https://doi.org/10.6084/m9.figshare.35397454
+download: https://ndownloader.figshare.com/files/72773329
+bytes: 259803
+sha256: 905bb2902a58df1493b45f7f85c3a3c03af70bb027240ba90d1d17f27c1fdfe0
+license: CC BY 4.0
+authors:
+- Matthias Mittner
+source_sha256: a84636a77356768cd9b0ee04f70cc058f915e0a9b20518617faa33b67622745b

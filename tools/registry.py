@@ -1,5 +1,6 @@
 """Shared, declarative source registry for the web build and downloader."""
 import hashlib
+import json
 from pathlib import Path
 import re
 from urllib.parse import urlsplit
@@ -47,28 +48,29 @@ def https_url(url):
     return url
 
 
-def manifest(path):
-    data = yaml.safe_load(path.read_text())
-    if data["provider"] not in ("figshare", "https") or not data.get("version"):
-        raise ValueError(f"Expected versioned Figshare or HTTPS source in {path}")
-    for name, file in data["files"].items():
-        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", name):
-            raise ValueError(f"Invalid filename in {path}")
-        if not re.fullmatch("[a-f0-9]{64}", file["sha256"]) or file["bytes"] <= 0:
-            raise ValueError(f"Invalid size or SHA-256 for {name}")
-        if data["provider"] == "figshare":
-            if not all(isinstance(v, int) and v > 0 for v in (data["article"], file["file_id"])):
-                raise ValueError(f"Invalid Figshare IDs for {name}")
-            file["url"] = f"https://ndownloader.figshare.com/files/{file['file_id']}"
-        file["url"] = https_url(file["url"])
-        file["file"] = name
-    return data
+def archive_file(file):
+    """Check the links of a file in a public archive (archive-file.json)."""
+    for key in ("url", "download"):
+        if key in file:
+            https_url(file[key])
+    return file
 
 
-def datasets(collection):
-    for path, ds, description in entries(collection, "datasets/*/index.md"):
-        if ds["access"] != "public" or ds["ownership"] not in ("zoo", "third-party") or not ds["license"]:
-            raise ValueError(f"Expected a public dataset with credit and reuse terms in {path}")
-        https_url(ds["url"])
-        ds.update(description=description, source=manifest(path.parent / "manifest.yaml"))
-        yield path.parent, ds
+def recordings(collection):
+    """Registered recordings, one YAML file each."""
+    for path in sorted((collection / "recordings").glob("*.yaml")):
+        r = yaml.safe_load(path.read_text())
+        if r.get("id") != path.stem:
+            raise ValueError(f"Invalid or inconsistent recording ID in {path}")
+        yield path, archive_file(r)
+
+
+def validator(name):
+    """A validator for schemas/<name>.json that resolves references between the schemas."""
+    from jsonschema import Draft202012Validator
+    from referencing import Registry, Resource
+
+    schemas = {path.name: json.loads(path.read_text()) for path in (ROOT / "schemas").glob("*.json")}
+    registry = Registry().with_resources(
+        (key, Resource.from_contents(schema)) for key, schema in schemas.items())
+    return Draft202012Validator(schemas[f"{name}.json"], registry=registry)

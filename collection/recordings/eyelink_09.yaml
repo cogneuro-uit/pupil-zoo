@@ -1,0 +1,23 @@
+id: eyelink_09
+description: lighting study (n-back), both eyes; 7 min of a session in which only some blinks
+  reopen slowly
+tracker: EyeLink
+sampling_rate: 1000.0
+measure: Pupil area (a.u.)
+eyes:
+- left
+- right
+scope: excerpt
+start: 0.0
+end: 420000.0
+samples: 420001
+file: eyelink_09.h5
+format: zoo-hdf5
+url: https://doi.org/10.6084/m9.figshare.35397454
+download: https://ndownloader.figshare.com/files/72773332
+bytes: 1458679
+sha256: 7ce7ac88593b5068e66bab42763e838c3e7a6301d1b609a2553b055d5172f6fc
+license: CC BY 4.0
+authors:
+- Matthias Mittner
+source_sha256: fc72a001895dc55a059cea02c43644a3a11afd4bba497deb22869bccb141e19e

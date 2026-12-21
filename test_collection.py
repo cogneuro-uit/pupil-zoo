@@ -106,8 +106,8 @@ channels:
             compile_collection(self.root, self.out)
 
     def test_reject_format_without_reader(self):
-        shutil.copytree(ROOT / "collection/datasets", self.collection / "datasets")
-        path = self.collection / "datasets/artifact-recordings/recordings/eyelink_02.yaml"
+        shutil.copytree(ROOT / "collection/recordings", self.collection / "recordings")
+        path = self.collection / "recordings/eyelink_02.yaml"
         path.write_text(path.read_text().replace("format: zoo-hdf5", "format: edf"))
         with self.assertRaisesRegex(ValueError, "Unknown format"):
             compile_collection(self.root, self.out)
@@ -115,14 +115,14 @@ channels:
     def test_checked_in_catalog(self):
         compile_collection(ROOT, self.out)
         catalog = json.loads((self.out / "catalog.json").read_text())
-        self.assertEqual(catalog["schema_version"], 3)
+        self.assertEqual(catalog["schema_version"], 4)
         self.assertEqual(catalog["animals"]["blink"]["title"], "Blink")
         self.assertEqual(catalog["animals"]["slow-blink"]["title"], "Slow blink")
         self.assertEqual(catalog["animals"]["eye-ratio-drift"]["prefix"], "ERD")
         self.assertNotIn("drift", catalog["animals"])
         self.assertFalse(list(self.out.glob("*.h5")))
-        for dataset in catalog["datasets"].values():
-            self.assertEqual(dataset["access"], "public")
+        for r in catalog["recordings"].values():
+            self.assertTrue(r["license"] and r["authors"] and r["download"].startswith("https://"))
 
 
 class TestResources(unittest.TestCase):
