@@ -1,5 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specimen.json",
   "title": "Pupil Zoo specimen",
   "type": "object",
   "required": ["id", "animals"],
@@ -28,10 +29,14 @@
     "sampling_rate": {"type": "number", "exclusiveMinimum": 0},
     "source": {
       "type": "object",
-      "required": ["recording"],
       "additionalProperties": false,
+      "oneOf": [
+        {"required": ["recording"], "not": {"required": ["external"]}},
+        {"required": ["external", "window_ms"], "not": {"required": ["recording"]}}
+      ],
       "properties": {
-        "recording": {"type": "string"},
+        "recording": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
+        "external": {"$ref": "archive-file.json", "unevaluatedProperties": false},
         "window_ms": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
         "context_ms": {"type": "number", "minimum": 0}
       }

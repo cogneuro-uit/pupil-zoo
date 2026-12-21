@@ -11,6 +11,7 @@ import yaml
 
 from tools.fetch import ROOT, fetch, targets
 from tools.register import register
+from tools.registry import write_record
 
 
 class FetchTests(unittest.TestCase):
@@ -31,6 +32,14 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(len(targets(registry, None)), len(list((registry / "recordings").glob("*.yaml"))))
         with self.assertRaisesRegex(ValueError, "Unknown"):
             targets(registry, "ERD-99999")
+
+    def test_resolve_external_recording(self):
+        source = dict(external=dict(self.info, file="rec.h5", format="zoo-hdf5", license="CC0"),
+                      window_ms=[0, 1])
+        write_record(self.root / "collection/specimens/B-111/index.md",
+                     dict(id="B-111", animals=[], source=source))
+        self.assertEqual(targets(self.root / "collection", "B-111"),
+                         {("B-111", "rec.h5"): source["external"]})
 
     def test_without_direct_download(self):
         del self.info["download"]

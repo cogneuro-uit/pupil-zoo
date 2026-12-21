@@ -17,7 +17,7 @@ from PIL import Image
 from plotly.offline import get_plotlyjs
 import yaml
 
-from tools.registry import ROOT, entries, metadata, recordings, validator
+from tools.registry import ROOT, archive_file, entries, metadata, recordings, validator
 
 EYES = ("left", "right")
 SPECIMEN, ANIMAL, RECORDING = (validator(name) for name in ("specimen", "animal", "recording"))
@@ -143,7 +143,7 @@ def read_csv(path):
 
 def export_samples(folder, item, catalog, out):
     sid = item["id"]
-    src = item.get("source")
+    src = item.get("source", {})
     samples = folder / "samples.csv"
     if not samples.exists():
         if src or not item["views"] or item["channels"]:
@@ -153,22 +153,31 @@ def export_samples(folder, item, catalog, out):
     frame = read_csv(samples)
     channels = item["channels"]
     eyes = check_frame(frame, sid, channels)
-    if src:
+    if "recording" in src:
         rid = src["recording"]
         if rid not in catalog["recordings"]:
             raise ValueError(f"Unknown recording in {sid}: {rid}")
         r = catalog["recordings"][rid]
         stop = r["end"] + 1000 / r["sampling_rate"]
         start, end = src.get("window_ms", [r["start"], stop])
-        pad = src.get("context_ms", 0)
-        if not 0 <= start < end <= stop or not frame.time_ms.between(
-                start - pad, end + pad, inclusive="left").all():
-            raise ValueError(f"Window outside source bounds for {sid}")
-        item.update(recording=rid, start=start, end=end, pad=pad, measure=r["measure"])
+        inside = 0 <= start < end <= stop
+        item.update(recording=rid, measure=r["measure"])
+    elif src:
+        # The zoo knows nothing about an external recording beyond the window.
+        if "license" in item:
+            raise ValueError(f"{sid}: the license of an external recording goes in source.external")
+        archive_file(src["external"])
+        start, end = src["window_ms"]
+        inside = start < end
+        item["license"] = src["external"]["license"]
     else:
-        if not item.get("measure") or not item.get("license"):
-            raise ValueError(f"{sid}: specify CSV measure and license")
-        item.update(start=float(frame.time_ms.iloc[0]), end=float(frame.time_ms.iloc[-1]), pad=0)
+        start, end = float(frame.time_ms.iloc[0]), float(frame.time_ms.iloc[-1])
+    if "recording" not in src and not (item.get("measure") and item.get("license")):
+        raise ValueError(f"{sid}: specify CSV measure and license")
+    pad = src.get("context_ms", 0)
+    if src and not (inside and frame.time_ms.between(start - pad, end + pad, inclusive="left").all()):
+        raise ValueError(f"Window outside source bounds for {sid}")
+    item.update(start=start, end=end, pad=pad)
     csv = out / f"{sid}.csv"
     ordered = ["time_ms", *(f"{prefix}_{e}" for e in eyes for prefix in ("pupil", "valid")),
                *channels]
