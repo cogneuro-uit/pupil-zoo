@@ -29,7 +29,8 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(result, targets(registry, "eyelink_02"))
         self.assertEqual(result, targets(registry, "PZ0201"))
         self.assertEqual(list(result), [("artifact-recordings", "eyelink_02.h5")])
-        self.assertEqual(len(targets(registry, "artifact-recordings")), 10)
+        files = manifest(registry / "datasets/artifact-recordings/manifest.yaml")["files"]
+        self.assertEqual(len(targets(registry, "artifact-recordings")), len(files))
         with self.assertRaisesRegex(ValueError, "Unknown"):
             targets(registry, "ERD-99999")
 
