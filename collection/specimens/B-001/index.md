@@ -13,10 +13,4 @@ source:
 featured: true
 aliases:
 - PZ0101
-overlays:
-  standard:
-    label: Cubic interpolation
-    description: Blinks detected and bridged by cubic interpolation with the default settings
-      of pypillometry.
-    link: https://ihrke.github.io/pypillometry/
 ---
