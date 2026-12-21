@@ -14,6 +14,12 @@ featured: true
 aliases:
 - PZ0301
 channels:
+  gaze_x_left:
+    label: Gaze x (left)
+    unit: px (screen 1920 × 1200)
+  gaze_y_left:
+    label: Gaze y (left)
+    unit: px (screen 1920 × 1200)
   gaze_x_right:
     label: Gaze x (right)
     unit: px (screen 1920 × 1200)
