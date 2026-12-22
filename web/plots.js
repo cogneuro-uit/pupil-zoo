@@ -122,8 +122,9 @@ async function drawPlot(el, item, eye, highlights = [], shown = []) {
     paper_bgcolor: "transparent", plot_bgcolor: "#faf9ee",
     font: {family: "Lato, Arial, sans-serif", size: 13, color: "#143f35"},
     hovermode: "x unified", margin: {l: 64, r: 18, t: 12, b: 50},
-    xaxis: {...axis, title: unit === 60000 ? "Recording time (min)" : "Recording time (s)"},
-    yaxis: {...axis, title: ratio ? "Left / right" : item.measure, domain: [1 - share, 1]},
+    xaxis: {...axis, title: {text: unit === 60000 ? "Recording time (min)" : "Recording time (s)"},
+      anchor: panels.length ? "y" + (panels.length + 1) : "y"},
+    yaxis: {...axis, title: {text: ratio ? "Left / right" : item.measure}, domain: [1 - share, 1]},
     ...extra, annotations,
     showlegend: true, legend: {orientation: "h", y: 1.04, yanchor: "bottom"},
     shapes
