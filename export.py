@@ -146,13 +146,16 @@ def export_samples(folder, item, catalog, out):
     src = item.get("source", {})
     samples = folder / "samples.csv"
     if not samples.exists():
-        if src or not item["views"] or item["channels"]:
-            raise ValueError(f"{sid}: supply a CSV snippet, or an image without extra channels")
+        if src or not item["views"] or item["channels"] or "window_ms" in item:
+            raise ValueError(f"{sid}: supply a CSV snippet, or an image without extra channels or window")
         item["kind"] = "image"
         return
     frame = read_csv(samples)
     channels = item["channels"]
     eyes = check_frame(frame, sid, channels)
+    first, last = float(frame.time_ms.iloc[0]), float(frame.time_ms.iloc[-1])
+    interval = float(frame.time_ms.diff().median())
+    pad = src.get("context_ms", 0)
     if "recording" in src:
         rid = src["recording"]
         if rid not in catalog["recordings"]:
@@ -171,13 +174,16 @@ def export_samples(folder, item, catalog, out):
         inside = start < end
         item["license"] = src["external"]["license"]
     else:
-        start, end = float(frame.time_ms.iloc[0]), float(frame.time_ms.iloc[-1])
+        stop = last + interval
+        start, end = item.get("window_ms", [first, last])
+        inside = first <= start < end <= stop
+        if "window_ms" in item:
+            pad = max(start - first, stop - end)
     if "recording" not in src and not (item.get("measure") and item.get("license")):
         raise ValueError(f"{sid}: specify CSV measure and license")
-    pad = src.get("context_ms", 0)
-    if src and not (inside and frame.time_ms.between(start - pad, end + pad, inclusive="left").all()):
-        raise ValueError(f"Window outside source bounds for {sid}")
-    item.update(start=start, end=end, pad=pad)
+    if not inside or (src and not frame.time_ms.between(start - pad, end + pad, inclusive="left").all()):
+        raise ValueError(f"Window outside source bounds or samples for {sid}")
+    item.update(start=start, end=end, pad=pad, duration_ms=last - first + interval)
     csv = out / f"{sid}.csv"
     ordered = ["time_ms", *(f"{prefix}_{e}" for e in eyes for prefix in ("pupil", "valid")),
                *channels]

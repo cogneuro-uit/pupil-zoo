@@ -26,8 +26,14 @@ animal and negative for another. Never parse meaning from specimen numbers.
 
 - A `trace` specimen includes a CSV asset, available eyes and measurement
   units. For a parent recording, extract timestamps in the half-open interval
-  `[start - pad, end + pad)` milliseconds on that recording’s clock. Standalone
-  snippets use their first and last sample centers as display bounds.
+  `[start - pad, end + pad)` milliseconds on that recording’s clock.
+- In a standalone snippet, `start` and `end` are the marked window
+  (`window_ms`) on the snippet’s own clock, and `pad` is the larger distance
+  from the window to either end of the snippet. Without a marked window they
+  are the first and last sample centers and `pad` is 0. All samples in the
+  CSV belong to the specimen.
+- `duration_ms` is the length of the CSV asset, from the first sample to one
+  median sample interval after the last.
 - A specimen cut from a file outside the catalog has `recording: null` and
   the file in `source.external`, with the same archive details as a
   recording (`authors` optional). `start`, `end` and `pad` are on that

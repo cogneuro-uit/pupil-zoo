@@ -24,7 +24,7 @@ class TestSources(unittest.TestCase):
         self.collection = self.root / "collection"
         shutil.copytree(ROOT / "collection/animals", self.collection / "animals")
 
-    def specimen(self, sid, *, figure=False, trace=False, animal="blink", source=None):
+    def specimen(self, sid, *, figure=False, trace=False, animal="blink", source=None, window=None):
         folder = self.collection / "specimens" / sid
         folder.mkdir(parents=True)
         labels = [{"id": animal, "role": "example"}] if animal else []
@@ -41,6 +41,8 @@ class TestSources(unittest.TestCase):
         if source:
             fields.pop("license", None)
             fields["source"] = source
+        if window:
+            fields["window_ms"] = window
         (folder / "index.md").write_text("---\n" + yaml.safe_dump(fields) + "---\n\nObservation\n")
         return folder
 
@@ -109,6 +111,42 @@ channels:
         with self.assertRaisesRegex(ValueError, "Duplicate ID"):
             compile_collection(self.root, self.out)
 
+    def test_standalone_window(self):
+        # Samples at 0, 1 and 2 ms, so the last one ends at 3 ms.
+        for i, (window, expected) in enumerate([
+                (None, (0.0, 2.0, 0)), ([0.5, 1.0], (0.5, 1.0, 2.0)), ([1.5, 3.0], (1.5, 3.0, 1.5)),
+                ([0.0, 3.0], (0.0, 3.0, 0.0))]):
+            with self.subTest(window=window):
+                folder = self.specimen("B-111", trace=True, window=window)
+                item = compile_collection(self.root, self.out / str(i))["specimens"][0]
+                self.assertEqual((item["start"], item["end"], item["pad"]), expected)
+                self.assertEqual((item["samples"], item["duration_ms"]), (3, 3.0))
+                shutil.rmtree(folder)
+
+    def test_duration_with_uneven_samples(self):
+        folder = self.specimen("B-111", trace=True)
+        (folder / "samples.csv").write_text("time_ms,pupil_left,valid_left\n10,3,1\n14,3,1\n18,3,1\n40,3,1\n")
+        item = compile_collection(self.root, self.out)["specimens"][0]
+        self.assertEqual(item["duration_ms"], 34.0)
+
+    def test_reject_standalone_window_outside_samples(self):
+        for i, window in enumerate([[-0.5, 1.0], [1.0, 3.5], [1.0, 1.0], [2.0, 1.0]]):
+            with self.subTest(window=window):
+                folder = self.specimen("B-111", trace=True, window=window)
+                with self.assertRaisesRegex(ValueError, "outside source bounds"):
+                    compile_collection(self.root, self.out / str(i))
+                shutil.rmtree(folder)
+
+    def test_reject_window_beside_source(self):
+        self.specimen("B-111", trace=True, source=self.external(), window=[1.0, 2.0])
+        with self.assertRaises(ValidationError):
+            compile_collection(self.root, self.out)
+
+    def test_reject_window_without_samples(self):
+        self.specimen("B-111", figure=True, window=[1.0, 2.0])
+        with self.assertRaisesRegex(ValueError, "CSV snippet, or an image"):
+            compile_collection(self.root, self.out)
+
     def external(self, **changes):
         source = dict(external=dict(url="https://doi.org/10.1/x", download="https://example.org/rec.h5",
                                     file="rec.h5", bytes=10, sha256="0" * 64, format="zoo-hdf5",
@@ -121,6 +159,7 @@ channels:
         self.specimen("B-111", trace=True, source=self.external())
         item = compile_collection(self.root, self.out)["specimens"][0]
         self.assertEqual((item["start"], item["end"], item["pad"]), (1.0, 2.0, 1.0))
+        self.assertEqual(item["duration_ms"], 3.0)
         self.assertEqual((item["recording"], item["license"]), (None, "CC-BY-4.0"))
         self.assertEqual(item["source"]["external"]["file"], "rec.h5")
 
