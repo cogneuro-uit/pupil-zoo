@@ -8,9 +8,11 @@ from zipfile import ZipFile
 
 from export import excerpt, overview, read_recording
 from tools.fetch import matches
+from tools.registry import ROOT, record
 import numpy as np
 
-DATA = Path(__file__).parent / "_site" / "data"
+COLLECTION = ROOT / "collection"
+DATA = ROOT / "_site" / "data"
 
 
 @unittest.skipUnless((DATA / "catalog.json").exists(), "Local build unavailable")
@@ -22,15 +24,20 @@ class TestCollection(unittest.TestCase):
         cls.specimens = cls.catalog["specimens"]
 
     def test_catalog(self):
-        seed = [s for s in self.specimens if s["recording"] in self.recordings]
-        self.assertEqual(len({s["recording"] for s in seed}), 7)
-        self.assertEqual(len({s["id"] for s in seed}), 27)
-        self.assertEqual({s["id"] for s in seed if s["control"]},
-                         {"B-006", "B-007", "B-008"})
-        for s in seed:
-            if s["control"]:
-                self.assertEqual(s["signature"], "blink")
-                self.assertIn({"id":"slow-blink","role":"comparison"}, s["animals"])
+        # Every specimen and recording of the collection, with its labels and source.
+        self.assertEqual(set(self.recordings), {path.stem for path in COLLECTION.glob("recordings/*.yaml")})
+        folders = {path.name: record(path / "index.md")[0]
+                   for path in COLLECTION.glob("specimens/*") if path.is_dir()}
+        self.assertEqual(sorted(s["id"] for s in self.specimens), sorted(folders))
+        for s in self.specimens:
+            with self.subTest(specimen=s["id"]):
+                fields = folders[s["id"]]
+                roles = {role: [a["id"] for a in fields["animals"] if a["role"] == role]
+                         for role in ("example", "comparison")}
+                self.assertEqual(s["animals"], fields["animals"])
+                self.assertEqual(s["signature"], roles["example"][0] if roles["example"] else None)
+                self.assertEqual(s["control"], bool(roles["comparison"]))
+                self.assertEqual(s["recording"], fields.get("source", {}).get("recording"))
 
     def test_bundle(self):
         with ZipFile(DATA / "pupil-zoo.zip") as bundle:
