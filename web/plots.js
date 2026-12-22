@@ -121,7 +121,7 @@ async function drawPlot(el, item, eye, highlights = [], shown = []) {
   await Plotly.react(el, lines, {
     paper_bgcolor: "transparent", plot_bgcolor: "#faf9ee",
     font: {family: "Lato, Arial, sans-serif", size: 13, color: "#143f35"},
-    hovermode: "x unified", margin: {l: 64, r: 18, t: 12, b: 50},
+    hovermode: "x unified", margin: {l: 64, r: 18, t: 12, b: 50}, height: el.clientHeight,
     xaxis: {...axis, title: {text: unit === 60000 ? "Recording time (min)" : "Recording time (s)"},
       anchor: panels.length ? "y" + (panels.length + 1) : "y"},
     yaxis: {...axis, title: {text: ratio ? "Left / right" : item.measure}, domain: [1 - share, 1]},
