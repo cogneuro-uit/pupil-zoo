@@ -56,6 +56,20 @@ function channelPanels(item, shown) {
   return [...panels];
 }
 
+// Between two lines with gaps, Plotly's "tonexty" only fills the last stretch
+// correctly. Outline each stretch as a closed shape instead, all in one trace.
+function rangeOutline(x, low, high) {
+  const outline = {x: [], y: []};
+  for (let start = 0, stop; start < x.length; start = stop + 1) {
+    stop = low.indexOf(null, start);
+    if (stop < 0) stop = x.length;
+    if (stop === start) continue;
+    outline.x.push(...x.slice(start, stop), ...x.slice(start, stop).reverse(), null);
+    outline.y.push(...high.slice(start, stop), ...low.slice(start, stop).reverse(), null);
+  }
+  return outline;
+}
+
 async function drawPlot(el, item, eye, highlights = [], shown = []) {
   const [data] = await Promise.all([trace(item.id), loadScript("plotly.js")]);
   if (!el.isConnected) return;
@@ -69,10 +83,9 @@ async function drawPlot(el, item, eye, highlights = [], shown = []) {
     const name = ratio ? "L / R" : (key === "left" ? "Left" : "Right");
     const line = {color: colors[key], width: 2, dash: eye === "both" && key === "right" ? "dash" : "solid"};
     if (overview && !ratio) {
-      for (const edge of ["Min", "Max"]) lines.push({
-        x, y: data[key + edge], mode: "lines", line: {width: 0}, hoverinfo: "skip",
-        showlegend: false, legendgroup: key, fill: edge === "Max" ? "tonexty" : "none",
-        fillcolor: colors[key] + "20"
+      lines.push({
+        ...rangeOutline(x, data[key + "Min"], data[key + "Max"]), mode: "lines", line: {width: 0},
+        hoverinfo: "skip", showlegend: false, legendgroup: key, fill: "toself", fillcolor: colors[key] + "20"
       });
     }
     lines.push({x, y: data[key], name, mode: "lines", legendgroup: key, line});
