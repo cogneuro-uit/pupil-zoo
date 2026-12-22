@@ -40,7 +40,19 @@ figures remain available in full and for side-by-side inspection.
 
 - For standalone snippets include `measure` and `license` in
   the front matter. For example, `measure: Pupil diameter (mm)`. Include
-  `tracker`, `sampling_rate` in Hz and `contributor` when known.
+  `tracker`, `sampling_rate` in Hz and `contributor` when known. Mark the
+  artifact with `window_ms`, its start and end on the clock of the samples,
+  or leave it out if the whole snippet shows the artifact. The window starts
+  at the first sample or later and ends at most one sample interval (the
+  median) after the last. Never combine it with `source`, which has its own.
+
+```yaml
+measure: Pupil diameter (mm)
+license: CC-BY-4.0
+sampling_rate: 250
+window_ms: [400, 480]
+```
+
 - For an excerpt from a [registered recording](../recordings/README.md),
   add the following front matter. Include all samples in the half-open
   interval from start minus context to end plus context. Use the parent
