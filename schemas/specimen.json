@@ -4,6 +4,7 @@
   "title": "Pupil Zoo specimen",
   "type": "object",
   "required": ["id", "animals"],
+  "not": {"required": ["source", "window_ms"]},
   "additionalProperties": false,
   "properties": {
     "id": {"type": "string", "pattern": "^[A-Z]+-[0-9]{3,}$"},
@@ -27,6 +28,7 @@
     "tracker": {"type": "string"},
     "measure": {"type": "string"},
     "sampling_rate": {"type": "number", "exclusiveMinimum": 0},
+    "window_ms": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
     "source": {
       "type": "object",
       "additionalProperties": false,
@@ -37,7 +39,7 @@
       "properties": {
         "recording": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
         "external": {"$ref": "archive-file.json", "unevaluatedProperties": false},
-        "window_ms": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}},
+        "window_ms": {"$ref": "#/properties/window_ms"},
         "context_ms": {"type": "number", "minimum": 0}
       }
     },
