@@ -32,6 +32,8 @@ animal and negative for another. Never parse meaning from specimen numbers.
   from the window to either end of the snippet. Without a marked window they
   are the first and last sample centers and `pad` is 0. All samples in the
   CSV belong to the specimen.
+- `duration_ms` is the length of the CSV asset, from the first sample to one
+  median sample interval after the last.
 - A specimen cut from a file outside the catalog has `recording: null` and
   the file in `source.external`, with the same archive details as a
   recording (`authors` optional). `start`, `end` and `pad` are on that

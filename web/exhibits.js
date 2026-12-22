@@ -60,7 +60,7 @@ function previewCard(key, entry, items, scale, query) {
   const r = recordings[s.recording];
   const overview = r && (entry.eye === "ratio" || scale === "Whole sessions") &&
     scale !== "Seconds" && !items.some(x => [x.id,...(x.aliases || [])].some(alias => alias.toLowerCase() === query));
-  const length = s.kind === "image" ? "Figure" : duration(overview ? r.end - r.start : s.end - s.start + 2*s.pad);
+  const length = s.kind === "image" ? "Figure" : duration(overview ? r.end - r.start : s.duration_ms);
   const count = items.filter(x => x.views.length).length;
   return `<a class="card" href="#animal/${key}">
     ${preview(s, overview ? r.id : s.id, preferredEye(entry,s))}

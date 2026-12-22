@@ -120,8 +120,14 @@ channels:
                 folder = self.specimen("B-111", trace=True, window=window)
                 item = compile_collection(self.root, self.out / str(i))["specimens"][0]
                 self.assertEqual((item["start"], item["end"], item["pad"]), expected)
-                self.assertEqual(item["samples"], 3)
+                self.assertEqual((item["samples"], item["duration_ms"]), (3, 3.0))
                 shutil.rmtree(folder)
+
+    def test_duration_with_uneven_samples(self):
+        folder = self.specimen("B-111", trace=True)
+        (folder / "samples.csv").write_text("time_ms,pupil_left,valid_left\n10,3,1\n14,3,1\n18,3,1\n40,3,1\n")
+        item = compile_collection(self.root, self.out)["specimens"][0]
+        self.assertEqual(item["duration_ms"], 34.0)
 
     def test_reject_standalone_window_outside_samples(self):
         for i, window in enumerate([[-0.5, 1.0], [1.0, 3.5], [1.0, 1.0], [2.0, 1.0]]):
@@ -153,6 +159,7 @@ channels:
         self.specimen("B-111", trace=True, source=self.external())
         item = compile_collection(self.root, self.out)["specimens"][0]
         self.assertEqual((item["start"], item["end"], item["pad"]), (1.0, 2.0, 1.0))
+        self.assertEqual(item["duration_ms"], 3.0)
         self.assertEqual((item["recording"], item["license"]), (None, "CC-BY-4.0"))
         self.assertEqual(item["source"]["external"]["file"], "rec.h5")
 
